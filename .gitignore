@@ -8,3 +8,5 @@ coverage/
 *.[oO][fF][xX]
 .claude/settings.local.json
 privado/
+api/src/gerado/
+*.zip

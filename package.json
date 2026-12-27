@@ -15,7 +15,9 @@
     "build": "npm run build -w api && npm run build -w web",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "vitest run"
+    "test": "vitest run",
+    "migrar": "npm run migrar -w api",
+    "criar-usuarios": "npm run criar-usuarios -w api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

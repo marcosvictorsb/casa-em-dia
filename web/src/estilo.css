@@ -1,1 +1,21 @@
 @import 'tailwindcss';
+
+/* Cores e tipografia do design exportado do Stitch (tema claro) */
+@theme {
+  --color-primaria: #005c55;
+  --color-primaria-forte: #0f766e;
+  --color-primaria-suave: #e6f4f2;
+  --color-fundo: #f5f7f8;
+  --color-fundo-suave: #eff4f5;
+  --color-texto: #0b1c30;
+  --color-texto-suave: #3e4947;
+  --color-borda: #cbd5d3;
+  --color-erro: #93000b;
+  --color-erro-suave: #ffdad6;
+}
+
+@layer base {
+  body {
+    @apply bg-fundo text-texto antialiased;
+  }
+}

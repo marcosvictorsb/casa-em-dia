@@ -1,7 +1,27 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
+import PaginaEntrar from './paginas/PaginaEntrar.vue'
 import PaginaInicial from './paginas/PaginaInicial.vue'
+import { useSessao } from './stores/sessao'
 
-export const router = createRouter({
-  history: createWebHistory(),
-  routes: [{ path: '/', component: PaginaInicial }],
-})
+export function criarRouter(historico: RouterHistory) {
+  const router = createRouter({
+    history: historico,
+    routes: [
+      { path: '/', component: PaginaInicial },
+      { path: '/entrar', component: PaginaEntrar, meta: { publica: true } },
+      { path: '/:resto(.*)*', redirect: '/' },
+    ],
+  })
+
+  // A proteção dos dados é da API. A guarda só decide qual tela mostrar.
+  router.beforeEach(async (destino) => {
+    const sessao = useSessao()
+    await sessao.verificar()
+    if (destino.meta.publica) return sessao.usuario ? '/' : true
+    return sessao.usuario ? true : '/entrar'
+  })
+
+  return router
+}
+
+export const router = criarRouter(createWebHistory())

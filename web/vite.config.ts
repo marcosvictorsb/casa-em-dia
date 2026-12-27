@@ -4,5 +4,5 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
-  server: { proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 3333}` } },
+  server: { strictPort: true, proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 3333}` } },
 })
