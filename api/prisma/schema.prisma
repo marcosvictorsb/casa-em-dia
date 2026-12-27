@@ -24,6 +24,14 @@ enum TipoDivisao {
   PERSONALIZADO
 }
 
+enum FormaPagamento {
+  CARTAO
+  PIX
+  DEBITO
+  DINHEIRO
+  DESCONTO_EM_FOLHA
+}
+
 model Casa {
   id       Int      @id @default(autoincrement())
   nome     String   @db.VarChar(100)
@@ -123,20 +131,21 @@ model ContaFixa {
 }
 
 model Lancamento {
-  id                 Int         @id @default(autoincrement())
-  casaId             Int         @map("casa_id")
-  pagoPorId          Int         @map("pago_por_id")
-  contaFixaId        Int?        @map("conta_fixa_id")
-  data               DateTime    @db.Date
-  mes                String      @db.Char(7)
-  descricao          String      @db.VarChar(200)
-  categoria          String      @db.VarChar(60)
+  id                 Int            @id @default(autoincrement())
+  casaId             Int            @map("casa_id")
+  pagoPorId          Int            @map("pago_por_id")
+  contaFixaId        Int?           @map("conta_fixa_id")
+  data               DateTime       @db.Date
+  mes                String         @db.Char(7)
+  descricao          String         @db.VarChar(200)
+  categoria          String         @db.VarChar(60)
   /// Negativo em estorno
-  valorCentavos      Int         @map("valor_centavos")
+  valorCentavos      Int            @map("valor_centavos")
   divisao            TipoDivisao
-  parteDonoCentavos  Int?        @map("parte_dono_centavos")
-  parteOutraCentavos Int?        @map("parte_outra_centavos")
-  criadoEm           DateTime    @default(now()) @map("criado_em")
+  parteDonoCentavos  Int?           @map("parte_dono_centavos")
+  parteOutraCentavos Int?           @map("parte_outra_centavos")
+  formaPagamento     FormaPagamento @map("forma_pagamento")
+  criadoEm           DateTime       @default(now()) @map("criado_em")
 
   casa      Casa       @relation(fields: [casaId], references: [id])
   pagoPor   Usuario    @relation(fields: [casaId, pagoPorId], references: [casaId, id])

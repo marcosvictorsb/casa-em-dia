@@ -1,3 +1,4 @@
+import type { Banco } from './banco'
 import type { Prisma } from './gerado/prisma/client'
 import type { UsuarioLogado } from './sessao'
 
@@ -27,4 +28,16 @@ export function lancamentosVisiveis(
       },
     ],
   }
+}
+
+/** O filtro acima, já com os meses de 0% lidos do banco para quem está logado. */
+export async function filtroDoUsuario(banco: Banco, usuario: UsuarioLogado) {
+  const semMinhaParte = await banco.percentual.findMany({
+    where: { casaId: usuario.casaId, percentualDono: usuario.papel === 'DONO' ? 0 : 10000 },
+    select: { mes: true },
+  })
+  return lancamentosVisiveis(
+    usuario,
+    semMinhaParte.map((percentual) => percentual.mes),
+  )
 }

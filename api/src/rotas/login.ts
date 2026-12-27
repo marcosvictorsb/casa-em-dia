@@ -3,6 +3,7 @@ import { Router } from 'express'
 import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit'
 import { z } from 'zod'
 import type { Banco } from '../banco'
+import { pessoaDoPapel } from '../pessoa'
 import { COOKIE, criarSessao, opcoesDoCookie, type UsuarioLogado } from '../sessao'
 
 const credenciais = z.object({
@@ -70,5 +71,5 @@ export function rotasDeLogin(
 }
 
 function publico({ nome, email, papel }: Pick<UsuarioLogado, 'nome' | 'email' | 'papel'>) {
-  return { nome, email, pessoa: papel === 'DONO' ? 'dono' : 'outra' }
+  return { nome, email, pessoa: pessoaDoPapel(papel) }
 }

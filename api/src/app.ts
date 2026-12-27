@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Banco } from './banco'
 import { exigirOrigem } from './origem'
+import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeLeitura } from './rotas/leitura'
 import { rotasDeLogin } from './rotas/login'
 import { criarSessao } from './sessao'
@@ -31,6 +32,7 @@ export function criarApp({ banco, segredoJwt, origens, producao }: Dependencias)
   const sessao = criarSessao(segredoJwt, producao)
   app.use('/api', rotasDeLogin(banco, sessao, producao))
   app.use('/api', rotasDeLeitura(banco, sessao))
+  app.use('/api', rotasDeLancamentos(banco, sessao))
 
   app.use(tratarErro)
   return app

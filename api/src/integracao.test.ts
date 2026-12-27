@@ -1,13 +1,12 @@
 import './env'
-import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { calcularAcerto } from '@financeiro/dominio'
 import { SignJWT } from 'jose'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { criarApp } from './app'
-import { criarPrisma, type Banco } from './banco'
+import type { Banco } from './banco'
 import type { TipoDivisao } from './gerado/prisma/client'
+import { esvaziar, prepararBancoDeTeste } from './testes/banco-de-teste'
 import { criarCasaComUsuarios } from './usuarios'
 
 const ORIGEM = 'http://localhost:5173'
@@ -25,7 +24,6 @@ const ambiente = {
   USUARIO_OUTRA_SENHA: 'senha-ficticia-bia',
 }
 
-const url = process.env.DATABASE_URL_TESTE ?? ''
 let banco: Banco
 
 const novoApp = (producao = false) =>
@@ -65,6 +63,7 @@ async function lancar(
       mes,
       valorCentavos: 10000,
       divisao,
+      formaPagamento: 'PIX',
       parteDonoCentavos: partes?.[0],
       parteOutraCentavos: partes?.[1],
     },
@@ -72,27 +71,8 @@ async function lancar(
 }
 
 beforeAll(async () => {
-  // Este teste apaga tudo: só roda em banco cujo nome termina em _teste
-  if (!url || !new URL(url).pathname.endsWith('_teste')) {
-    throw new Error('Defina DATABASE_URL_TESTE no .env apontando para um banco *_teste')
-  }
-  const raizDaApi = fileURLToPath(new URL('..', import.meta.url))
-  const prisma = fileURLToPath(new URL('../../node_modules/.bin/prisma', import.meta.url))
-  execFileSync(prisma, ['migrate', 'deploy'], {
-    cwd: raizDaApi,
-    env: { ...process.env, DATABASE_URL: url },
-    stdio: 'pipe',
-  })
-
-  banco = criarPrisma(url)
-  await banco.pagamentoAcerto.deleteMany()
-  await banco.lancamento.deleteMany()
-  await banco.contaFixa.deleteMany()
-  await banco.reserva.deleteMany()
-  await banco.renda.deleteMany()
-  await banco.percentual.deleteMany()
-  await banco.usuario.deleteMany()
-  await banco.casa.deleteMany()
+  banco = prepararBancoDeTeste()
+  await esvaziar(banco)
 
   await criarCasaComUsuarios(banco, ambiente)
   const usuarios = await banco.usuario.findMany()
@@ -159,7 +139,7 @@ describe.each([
     const resposta = await get(`/api/lancamentos?mes=${MES}&pagoPorId=${ids[ela]}`)
     expect(resposta.status).toBe(200)
 
-    const descricoes = resposta.body.map((l: { descricao: string }) => l.descricao)
+    const descricoes = resposta.body.lancamentos.map((l: { descricao: string }) => l.descricao)
     const compartilhados = (p: string, o: string) => [
       `${p} pagou para ${o}`,
       `${p} pagou tudo de ${o}`,
@@ -176,7 +156,7 @@ describe.each([
       ].sort(),
     )
     // A resposta serve de entrada para o domínio
-    expect(() => calcularAcerto(resposta.body, 7000)).not.toThrow()
+    expect(() => calcularAcerto(resposta.body.lancamentos, resposta.body.percentualDono)).not.toThrow()
   })
 
   it('não vê proporcional da outra pessoa em mês com 0% para si', async () => {
@@ -188,7 +168,7 @@ describe.each([
     await lancar('proporcional meu', eu, 'PROPORCIONAL', null, mes)
 
     const resposta = await (await logado(papel))(`/api/lancamentos?mes=${mes}`)
-    expect(resposta.body.map((l: { descricao: string }) => l.descricao)).toEqual([
+    expect(resposta.body.lancamentos.map((l: { descricao: string }) => l.descricao)).toEqual([
       'proporcional meu',
     ])
   })

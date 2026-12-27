@@ -9,7 +9,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: o exemplo do `PLANEJAMENTO.md` dá acerto de R$ 285,00 e sobra de R$ 1.535,00.
 - [x] **3. Banco e login** (`banco`): MySQL, Prisma, migrações, login com JWT e criação dos dois usuários.
   Pronto quando: um teste mostra que um usuário não lê salário nem gasto pessoal do outro.
-- [ ] **4. Lançamentos** (`frontend`): lista, filtros, criar, editar e excluir.
+- [x] **4. Lançamentos** (`frontend`): lista, filtros, criar, editar e excluir.
   Pronto quando: um gasto criado por um usuário, se dividido, aparece para o outro.
 - [ ] **5. Contas fixas** (`banco` e `frontend`): cadastro e repetição mensal.
   Pronto quando: o mês novo já traz as contas e o valor pode ser ajustado só nele.

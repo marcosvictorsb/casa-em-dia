@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import PaginaEntrar from './paginas/PaginaEntrar.vue'
-import PaginaInicial from './paginas/PaginaInicial.vue'
+import PaginaLancamentos from './paginas/PaginaLancamentos.vue'
 import { useSessao } from './stores/sessao'
 
 export function criarRouter(historico: RouterHistory) {
   const router = createRouter({
     history: historico,
     routes: [
-      { path: '/', component: PaginaInicial },
+      { path: '/', component: PaginaLancamentos },
       { path: '/entrar', component: PaginaEntrar, meta: { publica: true } },
       { path: '/:resto(.*)*', redirect: '/' },
     ],
