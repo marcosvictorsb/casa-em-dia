@@ -5,7 +5,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
   Pronto quando: o app abre no navegador e os testes rodam.
-- [ ] **2. Cálculos** (`calculos`): divisão, acerto e sobra.
+- [x] **2. Cálculos** (`calculos`): divisão, acerto e sobra.
   Pronto quando: o exemplo do `PLANEJAMENTO.md` dá acerto de R$ 285,00 e sobra de R$ 1.535,00.
 - [ ] **3. Banco e login** (`banco`): MySQL, Prisma, migrações, login com JWT e criação dos dois usuários.
   Pronto quando: um teste mostra que um usuário não lê salário nem gasto pessoal do outro.
