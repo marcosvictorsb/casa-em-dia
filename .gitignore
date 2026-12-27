@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.[eE][nN][vV]*
+!.env.example
+*.[cC][sS][vV]
+*.[oO][fF][xX]
+.claude/settings.local.json
+privado/

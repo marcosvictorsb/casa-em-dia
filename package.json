@@ -1,0 +1,32 @@
+{
+  "name": "controle-financeiro",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "dominio",
+    "api",
+    "web"
+  ],
+  "engines": {
+    "node": "^22.18.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w api && npm run build -w web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@vue/test-utils": "^2.6.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

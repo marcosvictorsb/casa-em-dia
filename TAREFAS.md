@@ -1,0 +1,26 @@
+# Tarefas
+
+Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
+
+## Fase 1: Base
+- [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
+  Pronto quando: o app abre no navegador e os testes rodam.
+- [ ] **2. Cálculos** (`calculos`): divisão, acerto e sobra.
+  Pronto quando: o exemplo do `PLANEJAMENTO.md` dá acerto de R$ 285,00 e sobra de R$ 1.535,00.
+- [ ] **3. Banco e login** (`banco`): MySQL, Prisma, migrações, login com JWT e criação dos dois usuários.
+  Pronto quando: um teste mostra que um usuário não lê salário nem gasto pessoal do outro.
+- [ ] **4. Lançamentos** (`frontend`): lista, filtros, criar, editar e excluir.
+  Pronto quando: um gasto criado por um usuário, se dividido, aparece para o outro.
+- [ ] **5. Contas fixas** (`banco` e `frontend`): cadastro e repetição mensal.
+  Pronto quando: o mês novo já traz as contas e o valor pode ser ajustado só nele.
+- [ ] **6. Resumo e acerto** (`frontend`): telas, visão de cada pessoa e "marcar como pago".
+  Pronto quando: o exemplo, lançado no app, mostra o mesmo resultado da tarefa 2.
+
+## Fase 2: Cartão
+- [ ] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.
+- [ ] **8. Parcelas futuras**, sem duplicar em nova importação.
+- [ ] **9. Vincular itens da fatura às contas fixas.**
+  Fase pronta quando: a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 da outra pessoa.
+
+## Fase 3: Acompanhamento
+- [ ] 10. Gráficos, limite por categoria e avisos de vencimento (a detalhar).
