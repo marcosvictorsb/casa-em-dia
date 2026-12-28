@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatarCentavos, totalDosValores } from '@financeiro/dominio'
+import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { ErroDaApi } from '../api'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
@@ -11,7 +12,6 @@ import JanelaModal from '../componentes/JanelaModal.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
 import TabelaDeLancamentos from '../componentes/TabelaDeLancamentos.vue'
 import {
-  hoje,
   nomeDe,
   nomeDoMes,
   outraPessoa,
@@ -29,7 +29,7 @@ const casa = useCasa()
 const eu = computed(() => sessao.usuario?.pessoa ?? 'dono')
 
 // Os dados ficam só nesta tela: ao sair, são descartados com ela
-const mes = ref(hoje().slice(0, 7))
+const { mes } = storeToRefs(casa)
 const membros = ref<Membro[]>([])
 const opcoes = ref<Opcoes | null>(null)
 const doMes = ref<LancamentosDoMes | null>(null)
@@ -54,6 +54,7 @@ async function carregar() {
     const resposta = await sessao.pedirLogado<LancamentosDoMes>(
       `/api/lancamentos?mes=${mesPedido}`,
     )
+    if (!(await sessao.conferir())) return
     // Resposta de um mês que já não está na tela é ignorada
     if (pedido !== ultimoPedido) return
     doMes.value = resposta

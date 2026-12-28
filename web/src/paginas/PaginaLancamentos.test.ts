@@ -81,13 +81,13 @@ describe('PaginaLancamentos', () => {
 
   it('mostra carregando e depois a tabela', async () => {
     simularApi({ ...base(), 'GET /api/lancamentos?mes=2026-12': () => new Promise(() => {}) })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     expect(tela.text()).toContain('Carregando lançamentos...')
   })
 
   it('mostra o mês vazio', async () => {
     simularApi({ ...base(), 'GET /api/lancamentos?mes=2026-12': doMes([]) })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     expect(tela.text()).toContain('Nenhum lançamento em Dezembro de 2026')
   })
 
@@ -98,7 +98,7 @@ describe('PaginaLancamentos', () => {
       'GET /api/lancamentos?mes=2026-12': () =>
         falhar ? new Response('', { status: 500 }) : doMes(itens)(),
     })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     expect(tela.get('[role="alert"]').text()).toContain('Não foi possível conectar')
     falhar = false
     await tela.get('.tentar').trigger('click')
@@ -108,7 +108,7 @@ describe('PaginaLancamentos', () => {
 
   it('troca de mês', async () => {
     simularApi({ ...base(), 'GET /api/lancamentos?mes=2027-01': doMes([], '2027-01') })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await tela.get('[aria-label="Próximo mês"]').trigger('click')
     await flushPromises()
     expect(tela.text()).toContain('Nenhum lançamento em Janeiro de 2027')
@@ -123,14 +123,14 @@ describe('PaginaLancamentos', () => {
     [usuario, 'Cartão', ['Tênis']],
   ])('filtro relativo a quem entrou (%#)', async (quem, filtro, esperado) => {
     simularApi(base(quem))
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await botao(tela, filtro).trigger('click')
     expect(descricoes(tela)).toEqual(esperado)
   })
 
   it('soma o que está na tabela e diz o que soma', async () => {
     simularApi(base())
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     const resumo = () => tela.get('.resumo').text().replace(/\s+/g, ' ')
     expect(resumo()).toBe('4 lançamentos · total do mês que você vêR$ 400,00')
 
@@ -146,7 +146,7 @@ describe('PaginaLancamentos', () => {
 
   it('ao sair, limpa o que o menu guardava da casa', async () => {
     simularApi({ ...base(), 'POST /api/logout': () => new Response(null, { status: 204 }) })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     const casa = useCasa()
     expect(tela.get('.proporcao').text()).toBe('Rafa 70% · Alex 30%')
 
@@ -162,13 +162,13 @@ describe('PaginaLancamentos', () => {
       ...base(),
       'GET /api/lancamentos?mes=2026-12': doMes([gasto({ contaFixa: true }), gasto({ id: 2 })]),
     })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     expect(linhas(tela).map((tr) => tr.find('.selo-fixa').exists())).toEqual([false, true])
   })
 
   it('busca sem diferenciar acento', async () => {
     simularApi(base())
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await tela.get('input[type="search"]').setValue('tenis')
     expect(descricoes(tela)).toEqual(['Tênis'])
     await tela.get('input[type="search"]').setValue('nada')
@@ -177,7 +177,7 @@ describe('PaginaLancamentos', () => {
 
   it('só oferece editar e excluir a quem pagou, e marca o que é privado', async () => {
     simularApi(base())
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     const [luz, estacionamento, tenis] = linhas(tela)
     expect(luz!.findAll('button')).toHaveLength(0)
     expect(estacionamento!.findAll('button')).toHaveLength(2)
@@ -190,7 +190,7 @@ describe('PaginaLancamentos', () => {
     [alex, ['R$ 30,0030%', 'R$ 100,00100%', 'R$ 0,000%', 'R$ 30,0030%']],
   ])('mostra a parte de quem está logado', async (quem, esperado) => {
     simularApi(base(quem as typeof usuario))
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     const partes = tela.findAll('.minha-parte').map((td) => td.text().replace(/\s+/g, ' '))
     expect(partes).toEqual(esperado)
   })
@@ -200,7 +200,7 @@ describe('PaginaLancamentos', () => {
       ...base(),
       'POST /api/lancamentos': () => json(gasto({ id: 9 }), 201),
     })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await preencherNovo(tela, '100,00')
     expect(tela.get('.previa').text()).toContain('Rafa R$\u00a070,00, Alex R$\u00a030,00')
     await enviar(tela)
@@ -224,7 +224,7 @@ describe('PaginaLancamentos', () => {
       'GET /api/lancamentos?mes=2027-01': doMes([], '2027-01'),
       'POST /api/lancamentos': () => json(gasto({ mes: '2027-01' }), 201),
     })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await preencherNovo(tela)
     await tela.get('#outro-mes').setValue(true)
     await tela.get('#ano').setValue('2027')
@@ -238,7 +238,7 @@ describe('PaginaLancamentos', () => {
 
   it('não envia partes personalizadas que não somam o total', async () => {
     const api = simularApi(base())
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await preencherNovo(tela, '100,00')
     await tela.get('input[value="personalizado"]').setValue(true)
     await tela.get('#parte-dono').setValue('10,00')
@@ -254,7 +254,7 @@ describe('PaginaLancamentos', () => {
       'POST /api/lancamentos': () =>
         json({ erro: 'Confira os dados do lançamento', campos: ['descricao'] }, 400),
     })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await preencherNovo(tela)
     await enviar(tela)
     expect(tela.get('dialog [role="alert"]').text()).toBe(
@@ -264,7 +264,7 @@ describe('PaginaLancamentos', () => {
 
   it('edita substituindo tudo, com o mês', async () => {
     const api = simularApi({ ...base(), 'PUT /api/lancamentos/2': () => json(itens[1]) })
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
     await tela.get('[aria-label="Editar Tênis"]').trigger('click')
     expect((tela.get('#valor').element as HTMLInputElement).value).toBe('100,00')
     await enviar(tela)
@@ -282,7 +282,7 @@ describe('PaginaLancamentos', () => {
       'DELETE /api/lancamentos/2': () => new Response(null, { status: 204 }),
     })
     const excluiu = () => api.mock.calls.some(([, o]) => o?.method === 'DELETE')
-    const { tela } = await abrir('/')
+    const { tela } = await abrir('/lancamentos')
 
     await tela.get('[aria-label="Excluir Tênis"]').trigger('click')
     await botao(tela, 'Cancelar').trigger('click')
@@ -300,7 +300,7 @@ describe('PaginaLancamentos', () => {
     ['ao salvar', { 'POST /api/lancamentos': () => json({ erro: 'x' }, 401) }, true],
   ])('401 %s limpa a sessão e vai para /entrar', async (_caso, rotas, salvar) => {
     simularApi({ ...base(), ...rotas })
-    const { tela, router } = await abrir('/')
+    const { tela, router } = await abrir('/lancamentos')
     if (salvar) {
       await preencherNovo(tela)
       await enviar(tela)
@@ -314,23 +314,23 @@ describe('PaginaLancamentos', () => {
 
   it('sai pelo menu e não guarda o usuário', async () => {
     simularApi({ ...base(), 'POST /api/logout': () => new Response(null, { status: 204 }) })
-    const { tela, router } = await abrir('/')
+    const { tela, router } = await abrir('/lancamentos')
     await botao(tela, 'Sair').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/entrar')
     expect(tela.text()).not.toContain('Rafa')
-    await router.push('/')
+    await router.push('/lancamentos')
     expect(router.currentRoute.value.path).toBe('/entrar')
   })
 
   it('continua logado se a saída falhar', async () => {
     simularApi(base())
-    const { tela, router } = await abrir('/')
+    const { tela, router } = await abrir('/lancamentos')
     await botao(tela, 'Sair').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/')
+    expect(router.currentRoute.value.path).toBe('/lancamentos')
     expect(tela.get('aside [role="alert"]').text()).toContain('Não foi possível conectar')
   })
 })

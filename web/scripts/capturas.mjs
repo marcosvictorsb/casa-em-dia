@@ -94,6 +94,22 @@ const respostas = {
   },
 }
 
+// Exemplo do PLANEJAMENTO.md (acerto de R$ 285,00), mais gastos pessoais fictícios de cada um
+const fixa = { contaFixa: true }
+const gastosDoExemplo = [
+  gasto('05', 'Aluguel', 'Moradia', 'pix', 100000, 'proporcional', fixa),
+  gasto('10', 'Condomínio', 'Moradia', 'pix', 15000, 'proporcional', fixa),
+  gasto('10', 'Internet', 'Contas', 'debito', 10000, 'proporcional', fixa),
+  gasto('15', 'Plano de saúde', 'Saúde', 'descontoEmFolha', 50000, 'proporcional', {
+    ...daOutra,
+    ...fixa,
+  }),
+  gasto('18', 'Supermercado do bairro', 'Supermercado', 'cartao', 20000, 'soOutra'),
+  gasto('20', 'Luz', 'Contas', 'pix', 20000, 'proporcional', fixa),
+  gasto('22', 'Tênis de corrida', 'Compras', 'cartao', 80000, 'soDono'),
+  gasto('26', 'Cinema', 'Restaurantes', 'cartao', 6000, 'soOutra', daOutra),
+]
+
 // Cache separado, para não mexer no de um "npm run dev" que esteja rodando
 const servidor = await createServer({
   root: raiz,
@@ -110,8 +126,63 @@ try {
   await mkdir(saida, { recursive: true })
   navegador = await chromium.launch()
   const problemas = []
+  const dominio = await servidor.ssrLoadModule('@financeiro/dominio')
 
-  async function abrir(caminho, { logado = true } = {}) {
+  /** O que a API responderia para quem entrou, calculado com as regras do app. */
+  function respostasDoExemplo(eu, { pago = 0, salario = eu === 'dono' ? 400000 : 250000 } = {}) {
+    const visiveis = gastosDoExemplo.filter(
+      (item) => item.pagoPor === eu || item.divisao.tipo !== (eu === 'dono' ? 'soOutra' : 'soDono'),
+    )
+    // Como na API: o cinema é só de Alex
+    const lancamentos = visiveis.filter(
+      (item) => eu === 'outra' || !(item.pagoPor === 'outra' && item.divisao.tipo === 'soOutra'),
+    )
+    const dosDois = gastosDoExemplo.filter((item) => {
+      const partes = dominio.dividir(item.valor, item.divisao, 7000)
+      return partes[item.pagoPor === 'dono' ? 'outra' : 'dono'] !== 0
+    })
+    const acerto = dominio.calcularAcerto(dosDois, 7000)
+    const pagamentos = pago
+      ? [{ id: 1, de: 'outra', valor: pago, data: '2026-12-20', podeDesfazer: eu === 'dono' }]
+      : []
+    const saldo = dominio.saldoDoAcerto(acerto, pagamentos)
+    const reservas = [{ id: 1, mes: '2026-12', descricao: 'Viagem', valorCentavos: 30000 }]
+    const pessoa = pessoas.find((item) => item.pessoa === eu)
+    const email = `${pessoa.nome.toLowerCase()}@exemplo.com.br`
+    const renda = salario === null ? [] : [{ id: 1, mes: '2026-12', valorCentavos: salario }]
+    return {
+      '/api/eu': { nome: pessoa.nome, email, pessoa: eu },
+      '/api/lancamentos': { mes: '2026-12', percentualDono: 7000, lancamentos },
+      '/api/resumo': {
+        mes: '2026-12',
+        eu,
+        percentualDono: 7000,
+        minhaParte: dominio.totalDasPartes(lancamentos, 7000)[eu],
+        salario,
+        reservas,
+        totalReservas: 30000,
+        sobra:
+          salario === null
+            ? null
+            : dominio.calcularSobra({
+                pessoa: eu,
+                salario,
+                gastos: lancamentos,
+                percentualDono: 7000,
+                reservas: [30000],
+              }),
+        acerto,
+        pagamentos,
+        saldo,
+        podeMarcarComoPago: saldo.para === eu,
+      },
+      '/api/percentual': { mes: '2026-12', percentualDono: 7000, podeEditar: eu === 'dono' },
+      '/api/rendas': renda,
+      '/api/reservas': reservas,
+    }
+  }
+
+  async function abrir(caminho, { logado = true, extras = {} } = {}) {
     const pagina = await navegador.newPage({
       viewport: { width: 1280, height: 1024 },
       locale: 'pt-BR',
@@ -125,7 +196,7 @@ try {
         return rota.abort()
       }
       if (!url.pathname.startsWith('/api/')) return rota.continue()
-      const corpo = respostas[url.pathname]
+      const corpo = extras[url.pathname] ?? respostas[url.pathname]
       if (!corpo || rota.request().method() !== 'GET' || (!logado && url.pathname === '/api/eu')) {
         return rota.fulfill({ status: 401, json: { erro: 'Faça login para continuar' } })
       }
@@ -147,7 +218,7 @@ try {
   await entrar.locator('#senha').blur()
   await salvar(entrar, 'entrar')
 
-  const lista = await abrir('/')
+  const lista = await abrir('/lancamentos')
   await salvar(lista, 'lancamentos')
   await lista.click('.novo-gasto')
   await lista.fill('#valor', '100,00')
@@ -166,6 +237,29 @@ try {
   await salvar(fixas, 'contas-fixas')
   await fixas.click('.nova-conta')
   await salvar(fixas, 'nova-conta-fixa', {})
+
+  const rafa = respostasDoExemplo('dono')
+  const alex = respostasDoExemplo('outra')
+  const telas = [
+    ['resumo', '/', rafa],
+    ['resumo-alex', '/', alex],
+    ['resumo-sem-salario', '/', respostasDoExemplo('dono', { salario: null })],
+    ['acerto', '/acerto', rafa],
+    ['acerto-alex', '/acerto', alex],
+    ['acerto-parcial', '/acerto', respostasDoExemplo('dono', { pago: 10000 })],
+    ['acerto-quitado', '/acerto', respostasDoExemplo('dono', { pago: 28500 })],
+    ['configuracoes', '/configuracoes', rafa],
+    ['configuracoes-alex', '/configuracoes', alex],
+  ]
+  for (const [nome, caminho, extras] of telas) {
+    const pagina = await abrir(caminho, { extras })
+    await salvar(pagina, nome)
+    if (nome === 'acerto') {
+      await pagina.click('.pagar-parte')
+      await salvar(pagina, 'pagamento-parcial', {})
+    }
+    await pagina.close()
+  }
 
   if (problemas.length) {
     console.error(problemas.join('\n'))

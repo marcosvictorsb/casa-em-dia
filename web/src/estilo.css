@@ -14,8 +14,11 @@
   --color-borda: #cbd5d3;
   --color-erro: #93000b;
   --color-erro-suave: #ffdad6;
+  --color-sucesso: #006d30;
   --color-sucesso-texto: #00210a;
   --color-sucesso-suave: #dcfce7;
+  --color-aviso-texto: #331200;
+  --color-aviso-suave: #fef3c7;
 
   /* Cor fixa de cada pessoa, sempre acompanhada do nome */
   --color-dono: #2151da;

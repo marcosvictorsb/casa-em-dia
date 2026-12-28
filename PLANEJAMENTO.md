@@ -10,7 +10,7 @@ Usuários: Rafa e Alex, cada um com seu login.
 
 ### Divisão
 - Padrão proporcional à renda (hoje 70% Rafa, 30% Alex).
-- O percentual é configurável: digitado direto ou calculado pelos salários.
+- O percentual é configurável pelo dono da casa, digitado direto. Não há cálculo pelos salários no app, porque permitiria descobrir o salário da outra pessoa.
 - Cada mês guarda o seu percentual. Mudar o atual não altera meses anteriores.
 - Cada gasto pode ser: **proporcional**, **50/50**, **só meu**, **só da outra pessoa** ou **valor personalizado**.
 - Arredondamento: a parte de Alex é arredondada ao centavo e Rafa fica com o restante.

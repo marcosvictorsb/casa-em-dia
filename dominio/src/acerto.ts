@@ -100,3 +100,42 @@ export function saldoDoAcerto(acerto: Transferencia, pagamentos: Pagamento[]): S
   const { de, para, valor } = transferencia(saldo)
   return { de, para, falta: valor, quitado: valor === 0 }
 }
+
+export type TipoDeBloco = 'contasFixas' | 'outrosGastos' | 'abatimento'
+
+export interface BlocoDoAcerto<I> {
+  tipo: TipoDeBloco
+  total: number
+  /** `parte` é o que o item pesa no bloco. */
+  itens: (I & { parte: number })[]
+}
+
+/**
+ * Separa os itens do acerto do ponto de vista de quem passa o dinheiro: as
+ * partes dele no que a outra pessoa pagou (contas fixas e outros gastos) e, para
+ * abater, as partes dela no que ele pagou. O acerto é a soma dos dois primeiros
+ * blocos menos o abatimento.
+ */
+export function blocosDoAcerto<
+  I extends { pagoPor: Pessoa; contaFixa: boolean; parteDono: number; parteOutra: number },
+>(itens: I[], quemPassa: Pessoa): BlocoDoAcerto<I>[] {
+  exigirPessoa(quemPassa)
+  const quemRecebe: Pessoa = quemPassa === 'dono' ? 'outra' : 'dono'
+  const parteDe = (item: I, pessoa: Pessoa) =>
+    pessoa === 'dono' ? item.parteDono : item.parteOutra
+
+  const bloco = (tipo: TipoDeBloco, pagador: Pessoa, doBloco: I[]): BlocoDoAcerto<I> => {
+    const devedor = pagador === quemPassa ? quemRecebe : quemPassa
+    const comParte = doBloco
+      .filter((item) => item.pagoPor === pagador)
+      .map((item) => ({ ...item, parte: parteDe(item, devedor) }))
+      .filter((item) => item.parte !== 0)
+    return { tipo, total: somar(comParte.map((item) => item.parte)), itens: comParte }
+  }
+
+  return [
+    bloco('contasFixas', quemRecebe, itens.filter((item) => item.contaFixa)),
+    bloco('outrosGastos', quemRecebe, itens.filter((item) => !item.contaFixa)),
+    bloco('abatimento', quemPassa, itens),
+  ]
+}

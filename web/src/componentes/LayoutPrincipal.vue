@@ -20,6 +20,14 @@ const proporcao = computed(() => {
     .join(' · ')
 })
 
+const TELAS = [
+  { caminho: '/', nome: 'Resumo', icone: 'dashboard' },
+  { caminho: '/lancamentos', nome: 'Lançamentos', icone: 'receipt_long' },
+  { caminho: '/contas-fixas', nome: 'Contas fixas', icone: 'calendar_month' },
+  { caminho: '/acerto', nome: 'Acerto', icone: 'swap_horiz' },
+  { caminho: '/configuracoes', nome: 'Configurações', icone: 'settings' },
+] as const
+
 const item =
   'flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-texto-suave hover:bg-fundo-suave'
 
@@ -56,20 +64,14 @@ async function sair() {
       </div>
       <nav aria-label="Menu principal" class="-mx-0.5 flex flex-col gap-1">
         <RouterLink
-          to="/"
+          v-for="tela in TELAS"
+          :key="tela.caminho"
+          :to="tela.caminho"
           :class="item"
           exact-active-class="!bg-primaria-suave !text-primaria-texto"
         >
-          <IconeMaterial nome="receipt_long" class="!size-5" />
-          Lançamentos
-        </RouterLink>
-        <RouterLink
-          to="/contas-fixas"
-          :class="item"
-          exact-active-class="!bg-primaria-suave !text-primaria-texto"
-        >
-          <IconeMaterial nome="calendar_month" class="!size-5" />
-          Contas fixas
+          <IconeMaterial :nome="tela.icone" class="!size-5" />
+          {{ tela.nome }}
         </RouterLink>
       </nav>
       <div v-if="sessao.usuario" class="mt-auto flex flex-col gap-3 border-t border-borda pt-4">

@@ -36,6 +36,11 @@ import category from '@material-symbols/svg-400/outlined/category.svg?raw'
 import pause_circle from '@material-symbols/svg-400/outlined/pause_circle.svg?raw'
 import play_circle from '@material-symbols/svg-400/outlined/play_circle.svg?raw'
 import check_circle from '@material-symbols/svg-400/outlined/check_circle.svg?raw'
+import dashboard from '@material-symbols/svg-400/outlined/dashboard.svg?raw'
+import swap_horiz from '@material-symbols/svg-400/outlined/swap_horiz.svg?raw'
+import settings from '@material-symbols/svg-400/outlined/settings.svg?raw'
+import schedule from '@material-symbols/svg-400/outlined/schedule.svg?raw'
+import info from '@material-symbols/svg-400/outlined/info.svg?raw'
 
 const desenho = (svg: string) => / d="([^"]+)"/.exec(svg)![1]!
 
@@ -77,6 +82,11 @@ const arquivos = {
   pause_circle,
   play_circle,
   check_circle,
+  dashboard,
+  swap_horiz,
+  settings,
+  schedule,
+  info,
 }
 
 export type NomeDoIcone = keyof typeof arquivos

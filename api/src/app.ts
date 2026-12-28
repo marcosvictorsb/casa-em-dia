@@ -6,6 +6,9 @@ import { rotasDeContasFixas } from './rotas/contas-fixas'
 import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeLeitura } from './rotas/leitura'
 import { rotasDeLogin } from './rotas/login'
+import { rotasDePercentual } from './rotas/percentual'
+import { rotasPrivadas } from './rotas/privados'
+import { rotasDeResumo } from './rotas/resumo'
 import { criarSessao } from './sessao'
 
 export interface Dependencias {
@@ -38,6 +41,9 @@ export function criarApp(dependencias: Dependencias) {
   app.use('/api', rotasDeLeitura(banco, sessao))
   app.use('/api', rotasDeLancamentos(banco, sessao, agora))
   app.use('/api', rotasDeContasFixas(banco, sessao, agora))
+  app.use('/api', rotasPrivadas(banco, sessao))
+  app.use('/api', rotasDePercentual(banco, sessao, agora))
+  app.use('/api', rotasDeResumo(banco, sessao, agora))
 
   app.use(tratarErro)
   return app

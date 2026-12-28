@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import BarraSuperior from '../componentes/BarraSuperior.vue'
+import EstadoDaTela from '../componentes/EstadoDaTela.vue'
+import MeuSalario from '../componentes/MeuSalario.vue'
+import MinhasReservas from '../componentes/MinhasReservas.vue'
+import PercentualDoMes from '../componentes/PercentualDoMes.vue'
+import SeletorDeMes from '../componentes/SeletorDeMes.vue'
+import { useDadosDoMes } from '../lancamentos/dados-do-mes'
+import { nomeDe, outraPessoa } from '../lancamentos/textos'
+import type { Percentual, Renda, Reserva } from '../lancamentos/tipos'
+import { useSessao } from '../stores/sessao'
+
+const sessao = useSessao()
+const { mes, eu, membros, dados, erro, carregar } = useDadosDoMes(async (pedido) => {
+  const [percentual, rendas, reservas] = await Promise.all([
+    sessao.pedirLogado<Percentual>(`/api/percentual?mes=${pedido}`),
+    sessao.pedirLogado<Renda[]>(`/api/rendas?mes=${pedido}`),
+    sessao.pedirLogado<Reserva[]>(`/api/reservas?mes=${pedido}`),
+  ])
+  return { ...percentual, percentual, renda: rendas[0] ?? null, reservas }
+})
+</script>
+
+<template>
+  <BarraSuperior titulo="Configurações">
+    <SeletorDeMes v-model="mes" />
+  </BarraSuperior>
+
+  <div class="p-8">
+    <EstadoDaTela
+      v-if="erro || !dados"
+      :erro="erro"
+      carregando="Carregando configurações..."
+      @tentar="carregar"
+    />
+    <!-- A chave descarta o que foi digitado ao trocar de mês -->
+    <div v-else :key="dados.mes" class="grid grid-cols-[3fr_2fr] items-start gap-6">
+      <PercentualDoMes :dados="dados.percentual" :membros="membros" @mudou="carregar" />
+      <MeuSalario
+        :mes="dados.mes"
+        :renda="dados.renda"
+        :outra="nomeDe(membros, outraPessoa(eu))"
+        @mudou="carregar"
+      />
+      <MinhasReservas :mes="dados.mes" :reservas="dados.reservas" @mudou="carregar" />
+    </div>
+  </div>
+</template>

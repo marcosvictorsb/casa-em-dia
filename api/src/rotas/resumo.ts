@@ -1,0 +1,151 @@
+import { calcularSobra, dividir } from '@financeiro/dominio'
+import { Router, type Response } from 'express'
+import { z } from 'zod'
+import { acertoDoMes } from '../acerto-do-mes'
+import type { Banco } from '../banco'
+import { naCasaTravada } from '../casa-travada'
+import { gerarLancamentos } from '../geracao'
+import { mesEmSaoPaulo } from '../mes'
+import { pessoaDoPapel } from '../pessoa'
+import type { criarSessao, UsuarioLogado } from '../sessao'
+import { lerCorpo, MAXIMO } from './gasto'
+import { lerMes, mesDeReferencia } from './leitura'
+
+// Quem passou e quem recebeu saem do acerto, nunca do corpo
+const corpoDoPagamento = z.object({
+  mes: mesDeReferencia,
+  valor: z.int().min(1).max(MAXIMO),
+  /** O que faltava na tela de quem marcou. Se mudou, nada é gravado. */
+  faltaVista: z.int().min(1),
+  data: z.iso.date().regex(/^20/).optional(),
+})
+
+const hojeEmSaoPaulo = (instante: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(instante)
+
+export function rotasDeResumo(
+  banco: Banco,
+  sessao: ReturnType<typeof criarSessao>,
+  agora: () => Date,
+) {
+  const rotas = Router()
+  const login = sessao.exigirLogin(banco)
+
+  const gerar = (usuario: UsuarioLogado) =>
+    gerarLancamentos(banco, usuario.casaId, mesEmSaoPaulo(agora()))
+
+  rotas.get('/resumo', login, async (req, res) => {
+    const mes = lerMes(req, res)
+    if (!mes) return
+    const usuario = res.locals.usuario as UsuarioLogado
+    await gerar(usuario)
+
+    const { gastos, percentualDono, ...doAcerto } = await acertoDoMes(banco, usuario, mes)
+    const pessoa = pessoaDoPapel(usuario.papel)
+    // Daqui para baixo, só dados do próprio usuário
+    const renda = await banco.renda.findFirst({ where: { usuarioId: usuario.id, mes } })
+    const reservas = await banco.reserva.findMany({
+      where: { usuarioId: usuario.id, mes },
+      select: { id: true, mes: true, descricao: true, valorCentavos: true },
+      orderBy: { id: 'asc' },
+    })
+    const salario = renda?.valorCentavos ?? null
+    const valoresReservados = reservas.map((reserva) => reserva.valorCentavos)
+
+    res.json({
+      mes,
+      eu: pessoa,
+      percentualDono,
+      minhaParte: gastos.reduce(
+        (soma, gasto) => soma + dividir(gasto.valor, gasto.divisao, percentualDono)[pessoa],
+        0,
+      ),
+      salario,
+      reservas,
+      totalReservas: valoresReservados.reduce((soma, valor) => soma + valor, 0),
+      sobra:
+        salario === null
+          ? null
+          : calcularSobra({
+              pessoa,
+              salario,
+              gastos,
+              percentualDono,
+              reservas: valoresReservados,
+            }),
+      ...doAcerto,
+    })
+  })
+
+  rotas.post('/acerto/pagamentos', login, async (req, res) => {
+    const usuario = res.locals.usuario as UsuarioLogado
+    const dados = lerCorpo(corpoDoPagamento, req.body, 'Confira os dados do pagamento', res)
+    if (!dados) return
+    const hoje = hojeEmSaoPaulo(agora())
+    const data = dados.data ?? hoje
+    if (data > hoje) {
+      res.status(400).json({ erro: 'A data não pode ser futura', campos: ['data'] })
+      return
+    }
+    await gerar(usuario)
+
+    // Conferir e gravar com a casa travada, para não registrar em dobro
+    const resultado = await naCasaTravada(banco, usuario.casaId, async (tx) => {
+      const { saldo, podeMarcarComoPago } = await acertoDoMes(tx, usuario, dados.mes)
+      if (saldo.quitado) return { status: 409, erro: 'Não há nada a pagar neste mês' }
+      if (!podeMarcarComoPago) {
+        return { status: 403, erro: 'Somente quem recebe pode marcar como pago' }
+      }
+      if (saldo.falta !== dados.faltaVista) {
+        return { status: 409, erro: 'O acerto mudou. Confira o valor e tente de novo' }
+      }
+      if (dados.valor > saldo.falta) {
+        return { status: 400, erro: 'O valor é maior do que o que falta', campos: ['valor'] }
+      }
+      const pagante = await tx.usuario.findFirstOrThrow({
+        where: { casaId: usuario.casaId, id: { not: usuario.id } },
+        select: { id: true },
+      })
+      const criado = await tx.pagamentoAcerto.create({
+        data: {
+          casaId: usuario.casaId,
+          deId: pagante.id,
+          mes: dados.mes,
+          valorCentavos: dados.valor,
+          pagoEm: new Date(data),
+        },
+      })
+      return { status: 201, id: criado.id }
+    })
+    const { status, ...corpo } = resultado
+    res.status(status).json(corpo)
+  })
+
+  rotas.delete('/acerto/pagamentos/:id', login, async (req, res) => {
+    const usuario = res.locals.usuario as UsuarioLogado
+    const id = Number(req.params.id)
+    const pagamento =
+      Number.isInteger(id) && id > 0 && id <= MAXIMO
+        ? await banco.pagamentoAcerto.findFirst({
+            where: { id, casaId: usuario.casaId },
+            select: { deId: true },
+          })
+        : null
+    if (!pagamento) return naoEncontrado(res)
+    if (pagamento.deId === usuario.id) {
+      res.status(403).json({ erro: 'Somente quem registrou pode desfazer o pagamento' })
+      return
+    }
+    const { count } = await banco.pagamentoAcerto.deleteMany({
+      where: { id, casaId: usuario.casaId, deId: { not: usuario.id } },
+    })
+    if (count === 0) return naoEncontrado(res)
+    res.status(204).end()
+  })
+
+  return rotas
+}
+
+function naoEncontrado(res: Response) {
+  res.status(404).json({ erro: 'Pagamento não encontrado' })
+}

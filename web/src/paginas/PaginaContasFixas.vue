@@ -46,6 +46,7 @@ async function carregar() {
       opcoes.value = lidas
     }
     const resposta = await sessao.pedirLogado<ContasFixas>('/api/contas-fixas')
+    if (!(await sessao.conferir())) return
     if (pedido !== ultimoPedido) return
     dados.value = resposta
     casa.percentualDono = resposta.percentualDono
@@ -200,7 +201,7 @@ async function reativar(conta: ContaFixa) {
             <p class="aviso mt-1 text-[13px] text-texto-suave">
               Editar o cadastro vale para os próximos meses. Para ajustar o valor de um mês (a luz,
               por exemplo), edite o lançamento em
-              <RouterLink to="/" class="font-semibold text-primaria underline">
+              <RouterLink to="/lancamentos" class="font-semibold text-primaria underline">
                 Lançamentos</RouterLink
               >.
             </p>

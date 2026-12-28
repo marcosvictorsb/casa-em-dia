@@ -15,7 +15,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: o mês novo já traz as contas e o valor pode ser ajustado só nele.
 - [x] **5.1 Visual do Stitch** (`frontend`): nome "Casa em Dia", fontes, ícones, cores por pessoa, menu e telas já prontas, seguindo `design/`.
   Pronto quando: entrar, lançamentos, novo gasto e contas fixas seguem as imagens de `design/`, sem mudar o que já funciona.
-- [ ] **6. Resumo e acerto** (`frontend`): telas, visão de cada pessoa e "marcar como pago".
+- [x] **6. Resumo e acerto** (`frontend`): telas, visão de cada pessoa e "marcar como pago".
   Pronto quando: o exemplo, lançado no app, mostra o mesmo resultado da tarefa 2.
 
 ## Fase 2: Cartão

@@ -1,0 +1,87 @@
+// Exemplo fictício do PLANEJAMENTO.md: Alex passa R$ 285,00 para Rafa
+import type { ItemDoAcerto, Lancamento, ResumoDoMes } from '../lancamentos/tipos'
+import { json, usuario } from './montar'
+
+export const rafa = usuario
+export const alex = { nome: 'Alex', email: 'alex@exemplo.com', pessoa: 'outra' }
+
+const item = (
+  id: number,
+  descricao: string,
+  valor: number,
+  parteOutra: number,
+  extra: Partial<ItemDoAcerto> = {},
+): ItemDoAcerto => ({
+  id,
+  data: '2026-12-10',
+  descricao,
+  categoria: 'Contas',
+  contaFixa: true,
+  valor,
+  pagoPor: 'dono',
+  divisao: { tipo: 'proporcional' },
+  parteDono: valor - parteOutra,
+  parteOutra,
+  ...extra,
+})
+
+const itens = [
+  item(1, 'Aluguel', 100000, 30000),
+  item(2, 'Outras contas', 45000, 13500),
+  item(3, 'Compras no cartão', 20000, 20000, { contaFixa: false, divisao: { tipo: 'soOutra' } }),
+  item(4, 'Plano de saúde', 50000, 15000, { pagoPor: 'outra' }),
+]
+
+export const lancamentos: Lancamento[] = itens.map((i) => ({
+  id: i.id,
+  data: i.data,
+  mes: '2026-12',
+  descricao: i.descricao,
+  categoria: i.categoria,
+  formaPagamento: 'pix',
+  valor: i.valor,
+  pagoPor: i.pagoPor,
+  divisao: i.divisao,
+  contaFixa: i.contaFixa,
+  podeEditar: true,
+}))
+
+export function resumo(extra: Partial<ResumoDoMes> = {}): ResumoDoMes {
+  return {
+    mes: '2026-12',
+    eu: 'dono',
+    percentualDono: 7000,
+    minhaParte: 136500,
+    salario: 400000,
+    reservas: [{ id: 1, mes: '2026-12', descricao: 'Viagem', valorCentavos: 30000 }],
+    totalReservas: 30000,
+    sobra: 233500,
+    acerto: {
+      de: 'outra',
+      para: 'dono',
+      valor: 28500,
+      parteOutraNoQueDonoPagou: 63500,
+      parteDonoNoQueOutraPagou: 35000,
+      itens,
+    },
+    pagamentos: [],
+    saldo: { de: 'outra', para: 'dono', falta: 28500, quitado: false },
+    podeMarcarComoPago: true,
+    ...extra,
+  }
+}
+
+export const base = (quem: typeof usuario = rafa, dados = resumo()) => ({
+  'GET /api/eu': () => json(quem),
+  'GET /api/pessoas': () =>
+    json([
+      { nome: 'Rafa', pessoa: 'dono' },
+      { nome: 'Alex', pessoa: 'outra' },
+    ]),
+  'GET /api/resumo?mes=2026-12': () => json(dados),
+  'GET /api/lancamentos?mes=2026-12': () =>
+    json({ mes: '2026-12', percentualDono: 7000, lancamentos }),
+})
+
+/** Texto da tela com os espaços (inclusive o do "R$") normalizados. */
+export const limpo = (texto: string) => texto.replace(/\s+/g, ' ')

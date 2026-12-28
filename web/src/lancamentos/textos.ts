@@ -1,5 +1,5 @@
-import { dividir, type Divisao, type Pessoa } from '@financeiro/dominio'
-import type { FormaPagamento, Lancamento, Membro } from './tipos'
+import { dividir, formatarCentavos, type Divisao, type Pessoa } from '@financeiro/dominio'
+import type { FormaPagamento, Lancamento, Membro, ResumoDoMes } from './tipos'
 
 export const FORMAS: Record<FormaPagamento, string> = {
   cartao: 'Cartão',
@@ -32,6 +32,9 @@ export const nomeDoMes = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de
 /** "2026-12-05" -> "05 dez". Sem Date, para o fuso não trocar o dia. */
 export const dataCurta = (data: string) =>
   `${data.slice(8)} ${MESES[Number(data.slice(5, 7)) - 1]?.slice(0, 3).toLowerCase()}`
+
+/** "2026-12-05" -> "05/12/2026". */
+export const dataCompleta = (data: string) => data.split('-').reverse().join('/')
 
 /** Hoje no fuso de quem usa, como AAAA-MM-DD. */
 export function hoje(): string {
@@ -159,6 +162,8 @@ const NOMES_DOS_CAMPOS: Record<string, string> = {
   divisao: 'divisão',
   diaVencimento: 'dia do vencimento',
   mesInicio: 'mês de início',
+  valorCentavos: 'valor',
+  percentualDono: 'percentual',
 }
 
 /** A mensagem da API, seguida dos campos que ela apontou. */
@@ -169,3 +174,37 @@ export function mensagemComCampos({ message, campos }: { message: string; campos
 
 export const semAcento = (texto: string) =>
   texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+/** O que falta passar, do ponto de vista de quem está logado. */
+export function fraseDoSaldo(
+  saldo: { de: Pessoa | null; para: Pessoa | null; falta: number; quitado: boolean },
+  eu: Pessoa,
+  membros: Membro[],
+): string {
+  if (saldo.quitado) return 'Nada a passar'
+  const valor = formatarCentavos(saldo.falta)
+  return saldo.de === eu
+    ? `Você passa ${valor} para ${nomeDe(membros, outraPessoa(eu))}`
+    : `${nomeDe(membros, outraPessoa(eu))} te passa ${valor}`
+}
+
+/** De onde vem o saldo mostrado: o acerto do mês e o que já foi registrado. */
+export function explicacaoDoSaldo(
+  { mes, acerto, saldo, pagamentos }: ResumoDoMes,
+  membros: Membro[],
+): string {
+  if (!saldo.quitado && saldo.de !== acerto.de) {
+    return `Os pagamentos registrados passam do acerto de ${nomeDoMes(mes)}. A diferença precisa ser devolvida.`
+  }
+  // Pagamento no sentido contrário ao do acerto: ficou de quando o saldo era outro
+  if (!saldo.quitado && acerto.para && pagamentos.some((p) => p.de === acerto.para)) {
+    return `O saldo de ${nomeDoMes(mes)} inclui a devolução de um pagamento anterior de ${nomeDe(membros, acerto.para)} para ${nomeDe(membros, acerto.de!)}.`
+  }
+  return `Saldo de ${nomeDoMes(mes)}, já descontado o que foi pago.`
+}
+
+/** O abatimento é subtraído. Se for negativo (estorno), soma. */
+export function textoDoAbatimento(total: number): string {
+  if (total === 0) return formatarCentavos(0)
+  return total > 0 ? `- ${formatarCentavos(total)}` : `+ ${formatarCentavos(-total)}`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { totalDasPartes, totalDosValores } from './total'
+import { partesPorCategoria, totalDasPartes, totalDosValores } from './total'
 
 describe('totalDosValores', () => {
   it('soma em centavos, com estorno', () => {
@@ -30,5 +30,30 @@ describe('totalDasPartes', () => {
 
   it('lista vazia', () => {
     expect(totalDasPartes([], 7000)).toEqual({ dono: 0, outra: 0 })
+  })
+})
+
+describe('partesPorCategoria', () => {
+  const itens = [
+    { categoria: 'Moradia', valor: 100000, divisao: { tipo: 'proporcional' as const } },
+    { categoria: 'Compras', valor: 101, divisao: { tipo: 'meio' as const } },
+    { categoria: 'Compras', valor: 101, divisao: { tipo: 'meio' as const } },
+    { categoria: 'Saúde', valor: 5000, divisao: { tipo: 'soDono' as const } },
+  ]
+
+  it('soma a parte da pessoa, da maior para a menor', () => {
+    expect(partesPorCategoria(itens, 'outra', 7000)).toEqual([
+      { categoria: 'Moradia', total: 30000 },
+      { categoria: 'Compras', total: 102 },
+    ])
+    expect(partesPorCategoria(itens, 'dono', 7000)).toEqual([
+      { categoria: 'Moradia', total: 70000 },
+      { categoria: 'Saúde', total: 5000 },
+      { categoria: 'Compras', total: 100 },
+    ])
+  })
+
+  it('lista vazia', () => {
+    expect(partesPorCategoria([], 'dono', 7000)).toEqual([])
   })
 })
