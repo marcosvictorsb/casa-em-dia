@@ -1,21 +1,41 @@
 @import 'tailwindcss';
 
-/* Cores e tipografia do design exportado do Stitch (tema claro) */
+/* Cores e tipografia do guia em design/ (tema claro) */
 @theme {
   --color-primaria: #005c55;
   --color-primaria-forte: #0f766e;
   --color-primaria-suave: #e6f4f2;
+  --color-primaria-texto: #003733;
   --color-fundo: #f5f7f8;
   --color-fundo-suave: #eff4f5;
+  --color-fundo-medio: #dce6e8;
   --color-texto: #0b1c30;
   --color-texto-suave: #3e4947;
   --color-borda: #cbd5d3;
   --color-erro: #93000b;
   --color-erro-suave: #ffdad6;
+  --color-sucesso-texto: #00210a;
+  --color-sucesso-suave: #dcfce7;
+
+  /* Cor fixa de cada pessoa, sempre acompanhada do nome */
+  --color-dono: #2151da;
+  --color-dono-suave: #dce1ff;
+  --color-dono-texto: #001551;
+  --color-outra: #9b4500;
+  --color-outra-suave: #ffdbca;
+  --color-outra-texto: #331200;
+
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: 'Wix Madefor Display', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   body {
     @apply bg-fundo text-texto antialiased;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-titulo);
   }
 }

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { formatarCentavos, type Pessoa } from '@financeiro/dominio'
-import { dataCurta, ehPrivado, FORMAS, minhaParte, nomeDe, seloDaDivisao } from '../lancamentos/textos'
+import { dataCurta, ehPrivado, FORMAS, minhaParte, nomeDe } from '../lancamentos/textos'
 import type { Lancamento, Membro } from '../lancamentos/tipos'
+import { iconeDaCategoria, ICONES_DAS_FORMAS } from './aparencia'
+import IconeMaterial from './IconeMaterial.vue'
+import SeloDaDivisao from './SeloDaDivisao.vue'
 
 defineProps<{
   lancamentos: Lancamento[]
@@ -11,55 +14,70 @@ defineProps<{
 }>()
 defineEmits<{ editar: [Lancamento]; excluir: [Lancamento] }>()
 
-const acao = 'min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold hover:bg-fundo-suave'
+const acao =
+  'inline-flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria'
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-2xl border border-borda bg-white px-6 py-2">
+  <div class="overflow-x-auto rounded-2xl border border-borda bg-white px-6 py-3">
     <table class="w-full text-left text-sm">
       <thead class="text-xs text-texto-suave">
         <tr class="border-b border-borda">
-          <th scope="col" class="py-3 pr-4">Data</th>
-          <th scope="col" class="py-3 pr-4">Descrição</th>
-          <th scope="col" class="py-3 pr-4">Categoria</th>
-          <th scope="col" class="py-3 pr-4">Forma de pagamento</th>
-          <th scope="col" class="py-3 pr-4 text-right">Valor total</th>
-          <th scope="col" class="py-3 pr-4">Divisão</th>
-          <th scope="col" class="py-3 pr-4 text-right">Minha parte</th>
+          <th scope="col" class="py-3 pr-3">Data</th>
+          <th scope="col" class="py-3 pr-3">Descrição</th>
+          <th scope="col" class="py-3 pr-3">Categoria</th>
+          <th scope="col" class="py-3 pr-3">Forma de pagamento</th>
+          <th scope="col" class="py-3 pr-3 text-right">Valor total</th>
+          <th scope="col" class="py-3 pr-3 text-right">Divisão</th>
+          <th scope="col" class="py-3 pr-3 text-right">Minha parte</th>
           <th scope="col" class="py-3 text-right">Ações</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-borda">
-        <tr v-for="item in lancamentos" :key="item.id">
-          <td class="py-3 pr-4 whitespace-nowrap tabular-nums">{{ dataCurta(item.data) }}</td>
-          <td class="py-3 pr-4">
-            <span class="block font-semibold break-words">{{ item.descricao }}</span>
-            <span
-              v-if="item.contaFixa"
-              class="selo-fixa mr-2 rounded-lg border border-borda bg-fundo-suave px-2 text-xs font-semibold"
-            >
-              Fixa
-            </span>
-            <span class="text-[13px] text-texto-suave">
-              <template v-if="ehPrivado(item, eu, percentualDono)">
-                <span aria-hidden="true">🔒</span> Privado, só você vê
-              </template>
+        <tr v-for="item in lancamentos" :key="item.id" class="h-[4.7rem]">
+          <td class="py-3 pr-3 text-[13px] whitespace-nowrap text-texto-suave tabular-nums">
+            {{ dataCurta(item.data) }}
+          </td>
+          <td class="py-3 pr-3">
+            <div class="flex flex-wrap items-center gap-x-2">
+              <IconeMaterial v-if="ehPrivado(item, eu, percentualDono)" nome="lock" />
+              <span class="font-semibold break-words">{{ item.descricao }}</span>
+              <span
+                v-if="item.contaFixa"
+                class="selo-fixa rounded-md bg-fundo-medio px-2 text-xs font-semibold"
+              >
+                Fixa
+              </span>
+            </div>
+            <span class="mt-0.5 block text-[13px] text-texto-suave">
+              <template v-if="ehPrivado(item, eu, percentualDono)">Privado, só você vê</template>
               <template v-else>Pago por {{ nomeDe(membros, item.pagoPor) }}</template>
             </span>
           </td>
-          <td class="py-3 pr-4">{{ item.categoria }}</td>
-          <td class="py-3 pr-4">{{ FORMAS[item.formaPagamento] }}</td>
-          <td class="py-3 pr-4 text-right font-semibold whitespace-nowrap tabular-nums">
-            {{ formatarCentavos(item.valor) }}
-          </td>
-          <td class="py-3 pr-4">
-            <span
-              class="selo rounded-lg bg-primaria-suave px-2 py-1 text-xs font-semibold whitespace-nowrap"
-            >
-              {{ seloDaDivisao(item.divisao, eu, membros, percentualDono) }}
+          <td class="py-3 pr-3">
+            <span class="flex items-center gap-1.5">
+              <IconeMaterial :nome="iconeDaCategoria(item.categoria)" class="!size-5 text-primaria" />
+              {{ item.categoria }}
             </span>
           </td>
-          <td class="minha-parte py-3 pr-4 text-right whitespace-nowrap tabular-nums">
+          <td class="py-3 pr-3 text-[13px] text-texto-suave">
+            <span class="flex items-center gap-1.5">
+              <IconeMaterial :nome="ICONES_DAS_FORMAS[item.formaPagamento]" />
+              {{ FORMAS[item.formaPagamento] }}
+            </span>
+          </td>
+          <td class="py-3 pr-3 text-right font-semibold whitespace-nowrap tabular-nums">
+            {{ formatarCentavos(item.valor) }}
+          </td>
+          <td class="py-3 pr-3 text-right">
+            <SeloDaDivisao
+              :divisao="item.divisao"
+              :eu="eu"
+              :membros="membros"
+              :percentual-dono="percentualDono"
+            />
+          </td>
+          <td class="minha-parte py-3 pr-3 text-right whitespace-nowrap tabular-nums">
             <span class="block font-semibold">
               {{ formatarCentavos(minhaParte(item, eu, percentualDono).valor) }}
             </span>
@@ -73,20 +91,24 @@ const acao = 'min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold hove
                 type="button"
                 :class="[acao, 'text-primaria']"
                 :aria-label="`Editar ${item.descricao}`"
+                title="Editar"
                 @click="$emit('editar', item)"
               >
-                Editar
+                <IconeMaterial nome="edit" class="!size-5" />
               </button>
               <button
                 type="button"
                 :class="[acao, 'text-erro']"
                 :aria-label="`Excluir ${item.descricao}`"
+                title="Excluir"
                 @click="$emit('excluir', item)"
               >
-                Excluir
+                <IconeMaterial nome="delete" class="!size-5" />
               </button>
             </template>
-            <span v-else class="text-[13px] text-texto-suave">Só quem pagou altera</span>
+            <span v-else class="inline-block w-20 text-xs whitespace-normal text-texto-suave">
+              Só quem pagou altera
+            </span>
           </td>
         </tr>
       </tbody>

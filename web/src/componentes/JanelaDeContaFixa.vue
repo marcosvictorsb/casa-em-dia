@@ -14,7 +14,9 @@ import type {
 import { lerReais, paraCampo } from '../lancamentos/valores'
 import { useSessao } from '../stores/sessao'
 import { botaoPrincipal, botaoSecundario, campo, rotulo } from './botoes'
+import CampoDeValor from './CampoDeValor.vue'
 import CamposDoPagamento from './CamposDoPagamento.vue'
+import IconeMaterial from './IconeMaterial.vue'
 import JanelaModal from './JanelaModal.vue'
 
 /** Quanto o início pode ficar no passado, para não gerar anos de lançamentos sem querer. */
@@ -121,6 +123,8 @@ async function salvar() {
 <template>
   <JanelaModal
     :titulo="conta ? 'Editar conta fixa' : 'Nova conta fixa'"
+    subtitulo="Conta que se repete todo mês"
+    icone="calendar_month"
     :ocupada="enviando"
     @fechar="emit('fechar')"
   >
@@ -131,20 +135,9 @@ async function salvar() {
       </p>
 
       <div v-show="!confirmando" class="flex flex-col gap-5">
-        <label :class="rotulo">
-          Valor por mês (R$)
-          <input
-            id="valor"
-            v-model="valorTexto"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0,00"
-            autofocus
-            :class="[campo, 'text-3xl font-bold tabular-nums']"
-          />
-        </label>
+        <CampoDeValor v-model="valorTexto" rotulo="Valor por mês" />
 
-        <div class="grid grid-cols-[2fr_1fr_1fr] gap-3">
+        <div class="grid grid-cols-[4fr_2.4fr_2fr] gap-3">
           <label :class="rotulo">
             Descrição
             <input id="descricao" v-model="descricao" maxlength="200" :class="campo" />
@@ -169,7 +162,7 @@ async function salvar() {
           <span class="font-semibold">Começa em:</span> {{ nomeDoMes(conta.mesInicio) }}
         </p>
         <fieldset v-else>
-          <legend class="mb-1 text-sm font-semibold">Mês de início</legend>
+          <legend class="mb-1 text-xs font-semibold text-texto-suave">Mês de início</legend>
           <div class="flex gap-2">
             <select id="mes" v-model="numeroDoMes" aria-label="Mês de início" :class="campo">
               <option v-for="(nome, i) in MESES" :key="nome" :value="String(i + 1).padStart(2, '0')">
@@ -235,6 +228,7 @@ async function salvar() {
           Cancelar
         </button>
         <button type="submit" :class="botaoPrincipal" :disabled="enviando">
+          <IconeMaterial nome="check" />
           {{ enviando ? 'Salvando...' : confirmando ? 'Confirmar e criar' : 'Salvar' }}
         </button>
       </div>

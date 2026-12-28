@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import IconeMaterial from '../componentes/IconeMaterial.vue'
 import { useSessao } from '../stores/sessao'
 
 const sessao = useSessao()
@@ -39,19 +40,10 @@ const campo =
     <div class="flex w-full max-w-[440px] flex-col gap-6">
       <div class="flex flex-col items-center gap-2 text-center">
         <div class="flex size-12 items-center justify-center rounded-2xl bg-primaria text-white">
-          <svg
-            class="size-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z" />
-          </svg>
+          <IconeMaterial nome="home" class="!size-7" />
         </div>
-        <h1 class="text-2xl font-bold">Controle financeiro</h1>
-        <p class="text-sm text-texto-suave">As contas da casa, divididas entre duas pessoas</p>
+        <h1 class="text-[26px] font-bold tracking-tight">Casa em Dia</h1>
+        <p class="text-sm text-texto-suave">Controle financeiro compartilhado da casa</p>
       </div>
 
       <section class="flex flex-col gap-6 rounded-2xl border border-borda bg-white p-8">
@@ -75,23 +67,25 @@ const campo =
 
           <div class="flex flex-col gap-1">
             <label for="senha" class="text-sm font-semibold">Senha</label>
-            <div class="flex gap-2">
+            <div class="relative">
               <input
                 id="senha"
                 v-model="senha"
                 :type="mostrarSenha ? 'text' : 'password'"
                 autocomplete="current-password"
                 required
-                :class="campo"
+                :class="[campo, 'pr-12']"
               />
               <button
                 type="button"
-                class="min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-sm font-semibold text-primaria hover:bg-fundo-suave"
+                class="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-xl text-texto-suave hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria"
+                :aria-label="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
+                :title="mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'"
                 :aria-pressed="mostrarSenha"
                 aria-controls="senha"
                 @click="mostrarSenha = !mostrarSenha"
               >
-                {{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}
+                <IconeMaterial :nome="mostrarSenha ? 'visibility_off' : 'visibility'" class="!size-5" />
               </button>
             </div>
           </div>
@@ -102,17 +96,19 @@ const campo =
 
           <button
             type="submit"
-            class="mt-1 min-h-11 w-full cursor-pointer rounded-xl bg-primaria px-6 text-sm font-semibold text-white hover:bg-primaria-forte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria disabled:cursor-wait disabled:opacity-70"
+            class="mt-1 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primaria px-6 text-sm font-semibold text-white hover:bg-primaria-forte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria disabled:cursor-wait disabled:opacity-70"
             :disabled="enviando"
           >
             {{ enviando ? 'Entrando...' : 'Entrar' }}
+            <IconeMaterial v-if="!enviando" nome="arrow_forward" class="!size-5" />
           </button>
         </form>
       </section>
 
       <p
-        class="rounded-xl border border-borda bg-fundo-suave px-4 py-2 text-[13px] text-texto-suave"
+        class="flex items-center gap-2 rounded-xl border border-borda bg-fundo-suave px-4 py-2 text-[13px] text-texto-suave"
       >
+        <IconeMaterial nome="lock" class="!size-5 text-primaria" />
         Seu salário, sua sobra e seus gastos pessoais são privados e só aparecem no seu login.
       </p>
     </div>

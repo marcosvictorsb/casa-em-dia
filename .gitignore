@@ -10,3 +10,4 @@ coverage/
 privado/
 api/src/gerado/
 *.zip
+web/capturas/

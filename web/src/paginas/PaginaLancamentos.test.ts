@@ -2,6 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Lancamento } from '../lancamentos/tipos'
+import { useCasa } from '../stores/casa'
 import { abrir, json, simularApi, usuario } from '../testes/montar'
 
 const alex = { nome: 'Alex', email: 'alex@exemplo.com', pessoa: 'outra' }
@@ -125,6 +126,35 @@ describe('PaginaLancamentos', () => {
     const { tela } = await abrir('/')
     await botao(tela, filtro).trigger('click')
     expect(descricoes(tela)).toEqual(esperado)
+  })
+
+  it('soma o que está na tabela e diz o que soma', async () => {
+    simularApi(base())
+    const { tela } = await abrir('/')
+    const resumo = () => tela.get('.resumo').text().replace(/\s+/g, ' ')
+    expect(resumo()).toBe('4 lançamentos · total do mês que você vêR$ 400,00')
+
+    await botao(tela, 'Divididos').trigger('click')
+    expect(resumo()).toBe('2 de 4 lançamentos · total dos filtradosR$ 200,00')
+
+    await tela.get('input[type="search"]').setValue('luz')
+    expect(resumo()).toBe('1 de 4 lançamentos · total dos filtradosR$ 100,00')
+
+    await tela.get('input[type="search"]').setValue('nada')
+    expect(resumo()).toBe('0 de 4 lançamentos · total dos filtradosR$ 0,00')
+  })
+
+  it('ao sair, limpa o que o menu guardava da casa', async () => {
+    simularApi({ ...base(), 'POST /api/logout': () => new Response(null, { status: 204 }) })
+    const { tela } = await abrir('/')
+    const casa = useCasa()
+    expect(tela.get('.proporcao').text()).toBe('Rafa 70% · Alex 30%')
+
+    await botao(tela, 'Sair').trigger('click')
+    await flushPromises()
+
+    expect(casa.membros).toEqual([])
+    expect(casa.percentualDono).toBeNull()
   })
 
   it('marca o lançamento gerado por conta fixa', async () => {

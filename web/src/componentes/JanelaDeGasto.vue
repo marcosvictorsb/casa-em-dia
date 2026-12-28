@@ -15,7 +15,9 @@ import type {
 import { lerReais, paraCampo } from '../lancamentos/valores'
 import { useSessao } from '../stores/sessao'
 import { botaoPrincipal, botaoSecundario, campo, rotulo } from './botoes'
+import CampoDeValor from './CampoDeValor.vue'
 import CamposDoPagamento from './CamposDoPagamento.vue'
+import IconeMaterial from './IconeMaterial.vue'
 import JanelaModal from './JanelaModal.vue'
 
 const props = defineProps<{
@@ -126,6 +128,8 @@ async function salvar() {
 <template>
   <JanelaModal
     :titulo="lancamento ? 'Editar gasto' : 'Novo gasto'"
+    subtitulo="Lançamento rápido para a casa ou pessoal"
+    icone="add_card"
     :ocupada="enviando"
     @fechar="emit('fechar')"
   >
@@ -134,20 +138,9 @@ async function salvar() {
         Gerado por uma conta fixa. O ajuste feito aqui vale só para este mês.
       </p>
 
-      <label :class="rotulo">
-        Valor do gasto (R$)
-        <input
-          id="valor"
-          v-model="valorTexto"
-          inputmode="decimal"
-          autocomplete="off"
-          placeholder="0,00"
-          autofocus
-          :class="[campo, 'text-3xl font-bold tabular-nums']"
-        />
-      </label>
+      <CampoDeValor v-model="valorTexto" rotulo="Valor do gasto" />
 
-      <div class="grid grid-cols-[2fr_1fr_1fr] gap-3">
+      <div class="grid grid-cols-[4fr_2fr_2.4fr] gap-3">
         <label :class="rotulo">
           Descrição
           <input id="descricao" v-model="descricao" maxlength="200" :class="campo" />
@@ -165,7 +158,7 @@ async function salvar() {
         </label>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="-my-2 flex flex-col gap-2">
         <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input id="outro-mes" v-model="outroMes" type="checkbox" class="size-4" />
           Contar em outro mês (mês de referência)
@@ -205,6 +198,7 @@ async function salvar() {
           Cancelar
         </button>
         <button type="submit" :class="botaoPrincipal" :disabled="enviando">
+          <IconeMaterial nome="check" />
           {{ enviando ? 'Salvando...' : 'Salvar' }}
         </button>
       </div>

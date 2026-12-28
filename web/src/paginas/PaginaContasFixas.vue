@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import { formatarCentavos } from '@financeiro/dominio'
+import { formatarCentavos, totalDasPartes } from '@financeiro/dominio'
 import { computed, onMounted, ref } from 'vue'
 import type { ErroDaApi } from '../api'
+import { CORES_DA_PESSOA } from '../componentes/aparencia'
+import BarraSuperior from '../componentes/BarraSuperior.vue'
+import IconeMaterial from '../componentes/IconeMaterial.vue'
 import { botaoPerigo, botaoPrincipal, botaoSecundario } from '../componentes/botoes'
 import JanelaDeContaFixa from '../componentes/JanelaDeContaFixa.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import TabelaDeContasFixas from '../componentes/TabelaDeContasFixas.vue'
-import { nomeDoMes } from '../lancamentos/textos'
+import {
+  nomeDe,
+  nomeDoMes,
+  outraPessoa,
+  percentuaisDe,
+  tituloDoMes,
+} from '../lancamentos/textos'
 import type { ContaFixa, ContasFixas, Membro, Opcoes } from '../lancamentos/tipos'
+import { useCasa } from '../stores/casa'
 import { useSessao } from '../stores/sessao'
 
 const sessao = useSessao()
+const casa = useCasa()
 // Depois de um 401 a tela ainda existe por um instante, sem usuário
 const eu = computed(() => sessao.usuario?.pessoa ?? 'dono')
 
@@ -31,10 +42,13 @@ async function carregar() {
         sessao.pedirLogado<Opcoes>('/api/opcoes'),
       ])
       membros.value = pessoas
+      casa.membros = pessoas
       opcoes.value = lidas
     }
     const resposta = await sessao.pedirLogado<ContasFixas>('/api/contas-fixas')
-    if (pedido === ultimoPedido) dados.value = resposta
+    if (pedido !== ultimoPedido) return
+    dados.value = resposta
+    casa.percentualDono = resposta.percentualDono
   } catch (falha) {
     if (pedido !== ultimoPedido) return
     dados.value = null
@@ -44,9 +58,12 @@ async function carregar() {
 
 onMounted(carregar)
 
-const noMes = computed(
-  () => dados.value?.contas.filter((c) => c.ativa && c.mesInicio <= dados.value!.mes).length ?? 0,
+/** Contas visíveis que entram no mês: ativas e já iniciadas. */
+const doMes = computed(
+  () => dados.value?.contas.filter((c) => c.ativa && c.mesInicio <= dados.value!.mes) ?? [],
 )
+const noMes = computed(() => doMes.value.length)
+const partes = computed(() => totalDasPartes(doMes.value, dados.value?.percentualDono ?? 0))
 
 /** `undefined`: janela fechada. `null`: conta nova. */
 const emEdicao = ref<ContaFixa | null>()
@@ -106,85 +123,119 @@ async function reativar(conta: ContaFixa) {
 </script>
 
 <template>
-  <header class="mb-6 flex flex-wrap items-center gap-4">
-    <h1 class="text-2xl font-bold">Contas fixas</h1>
-    <button
-      type="button"
-      :class="[botaoPrincipal, 'nova-conta ml-auto']"
-      :disabled="!dados"
-      @click="emEdicao = null"
-    >
-      + Nova conta fixa
-    </button>
-  </header>
-
-  <section v-if="erro" class="rounded-2xl bg-erro-suave p-6 text-erro">
-    <p class="mb-3 text-sm" role="alert">{{ erro }}</p>
-    <button type="button" :class="[botaoSecundario, 'tentar']" @click="carregar">
-      Tentar novamente
-    </button>
-  </section>
-
-  <p v-else-if="!dados || !opcoes" class="p-10 text-center text-texto-suave" role="status">
-    Carregando contas fixas...
-  </p>
-
-  <section
-    v-else-if="dados.contas.length === 0"
-    class="rounded-2xl border border-borda bg-white p-10 text-center"
-  >
-    <p class="font-semibold">Nenhuma conta fixa cadastrada</p>
-    <p class="mt-1 text-sm text-texto-suave">
-      Use "Nova conta fixa" para as contas que se repetem todo mês, como aluguel e internet.
-    </p>
-  </section>
-
-  <template v-else>
-    <div class="mb-4 grid grid-cols-2 gap-4">
-      <section class="total rounded-2xl border border-borda bg-white p-6">
-        <h2 class="text-sm font-semibold text-texto-suave">Total mensal fixo</h2>
-        <p class="my-1 text-3xl font-bold tabular-nums">
-          {{ formatarCentavos(dados.totais.valor) }}
-        </p>
-        <p class="text-[13px] text-texto-suave">
-          {{ noMes }} {{ noMes === 1 ? 'conta' : 'contas' }} em {{ nomeDoMes(dados.mes) }}
-        </p>
-      </section>
-      <section class="minha rounded-2xl border border-borda bg-white p-6">
-        <h2 class="text-sm font-semibold text-texto-suave">Minha parte</h2>
-        <p class="my-1 text-3xl font-bold tabular-nums">
-          {{ formatarCentavos(dados.totais.minhaParte) }}
-        </p>
-        <p class="text-[13px] text-texto-suave">Pelo cadastro das contas ativas, sem ajustes do mês</p>
-      </section>
-    </div>
-
-    <p class="aviso mb-4 text-sm text-texto-suave">
-      Editar o cadastro vale para os próximos meses. Para ajustar o valor de um mês (a luz, por
-      exemplo), edite o lançamento em
-      <RouterLink to="/" class="font-semibold text-primaria underline">Lançamentos</RouterLink>.
-    </p>
-
+  <BarraSuperior titulo="Contas fixas">
+    <!-- A API só traz o mês atual: aqui não há o que escolher -->
     <p
-      v-if="erroAoReativar"
-      class="mb-4 rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro"
-      role="alert"
+      v-if="dados"
+      class="rounded-xl border border-borda bg-fundo-suave px-4 py-2 text-sm font-semibold"
     >
-      {{ erroAoReativar }}
+      {{ tituloDoMes(dados.mes) }}
+    </p>
+  </BarraSuperior>
+
+  <div class="flex flex-col gap-6 p-8">
+    <section v-if="erro" class="rounded-2xl bg-erro-suave p-6 text-erro">
+      <p class="mb-3 text-sm" role="alert">{{ erro }}</p>
+      <button type="button" :class="[botaoSecundario, 'tentar']" @click="carregar">
+        Tentar novamente
+      </button>
+    </section>
+
+    <p v-else-if="!dados || !opcoes" class="p-10 text-center text-texto-suave" role="status">
+      Carregando contas fixas...
     </p>
 
-    <TabelaDeContasFixas
-      :contas="dados.contas"
-      :mes-atual="dados.mes"
-      :eu="eu"
-      :membros="membros"
-      :percentual-dono="dados.percentualDono"
-      :reativando="reativando"
-      @editar="emEdicao = $event"
-      @desativar="pedirDesativacao"
-      @reativar="reativar"
-    />
-  </template>
+    <template v-else>
+      <div v-if="dados.contas.length" class="grid grid-cols-3 gap-6">
+        <section class="total rounded-2xl border border-borda bg-white p-6">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-sans font-semibold text-texto-suave">Total mensal fixo</h2>
+            <IconeMaterial nome="calendar_month" class="!size-5 text-primaria" />
+          </div>
+          <p class="my-2 font-titulo text-4xl font-bold tabular-nums">
+            {{ formatarCentavos(dados.totais.valor) }}
+          </p>
+          <p class="text-[13px] text-texto-suave">
+            {{ noMes }} {{ noMes === 1 ? 'conta' : 'contas' }} em {{ nomeDoMes(dados.mes) }}, só as
+            que você vê
+          </p>
+        </section>
+        <section
+          v-for="pessoa in ['dono', 'outra'] as const"
+          :key="pessoa"
+          class="rounded-2xl border border-borda bg-white p-6"
+          :class="pessoa === eu ? 'minha' : 'da-outra'"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-sans font-semibold text-texto-suave">
+              {{ pessoa === eu ? 'Minha parte' : `Parte de ${nomeDe(membros, outraPessoa(eu))}` }}
+            </h2>
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap"
+              :class="CORES_DA_PESSOA[pessoa]"
+            >
+              <IconeMaterial nome="person" class="!size-3.5" />
+              {{ nomeDe(membros, pessoa) }} · {{ percentuaisDe(dados.percentualDono)[pessoa] }}%
+            </span>
+          </div>
+          <p class="my-2 font-titulo text-4xl font-bold tabular-nums">
+            {{ formatarCentavos(pessoa === eu ? dados.totais.minhaParte : partes[pessoa]) }}
+          </p>
+          <p class="text-[13px] text-texto-suave">Nas contas que você vê, sem ajustes do mês</p>
+        </section>
+      </div>
+
+      <p
+        v-if="erroAoReativar"
+        class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro"
+        role="alert"
+      >
+        {{ erroAoReativar }}
+      </p>
+
+      <section class="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-6">
+        <div class="flex items-center justify-between gap-6">
+          <div>
+            <h2 class="text-xl font-semibold">Contas cadastradas</h2>
+            <p class="aviso mt-1 text-[13px] text-texto-suave">
+              Editar o cadastro vale para os próximos meses. Para ajustar o valor de um mês (a luz,
+              por exemplo), edite o lançamento em
+              <RouterLink to="/" class="font-semibold text-primaria underline">
+                Lançamentos</RouterLink
+              >.
+            </p>
+          </div>
+          <button
+            type="button"
+            :class="[botaoPrincipal, 'nova-conta shrink-0']"
+            @click="emEdicao = null"
+          >
+            <IconeMaterial nome="add" class="!size-5" />
+            Nova conta fixa
+          </button>
+        </div>
+
+        <div v-if="dados.contas.length === 0" class="border-t border-borda py-10 text-center">
+          <p class="font-semibold">Nenhuma conta fixa cadastrada</p>
+          <p class="mt-1 text-sm text-texto-suave">
+            Use "Nova conta fixa" para as contas que se repetem todo mês, como aluguel e internet.
+          </p>
+        </div>
+        <TabelaDeContasFixas
+          v-else
+          :contas="dados.contas"
+          :mes-atual="dados.mes"
+          :eu="eu"
+          :membros="membros"
+          :percentual-dono="dados.percentualDono"
+          :reativando="reativando"
+          @editar="emEdicao = $event"
+          @desativar="pedirDesativacao"
+          @reativar="reativar"
+        />
+      </section>
+    </template>
+  </div>
 
   <JanelaDeContaFixa
     v-if="emEdicao !== undefined && opcoes && dados"

@@ -12,3 +12,4 @@ export {
   type Transferencia,
 } from './acerto'
 export { calcularSobra, type DadosDaSobra } from './sobra'
+export { totalDasPartes, totalDosValores } from './total'

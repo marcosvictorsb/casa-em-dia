@@ -24,6 +24,9 @@ export const MESES = [
   'Dezembro',
 ]
 
+/** "Dezembro 2026", para títulos e para o seletor. */
+export const tituloDoMes = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} ${mes.slice(0, 4)}`
+
 export const nomeDoMes = (mes: string) => `${MESES[Number(mes.slice(5)) - 1]} de ${mes.slice(0, 4)}`
 
 /** "2026-12-05" -> "05 dez". Sem Date, para o fuso não trocar o dia. */
@@ -55,11 +58,17 @@ export const nomeDe = (membros: Membro[], pessoa: Pessoa) =>
 /** Tipo de divisão em que o gasto é todo de uma pessoa. */
 export const tipoSoDe = (pessoa: Pessoa) => (pessoa === 'dono' ? 'soDono' : 'soOutra')
 
-/** "70/30", com o dono primeiro. */
-export function rotuloDoPercentual(percentualDono: number): string {
+/** { dono: "70", outra: "30" } */
+export function percentuaisDe(percentualDono: number): Record<Pessoa, string> {
   const partes = dividir(10000, { tipo: 'proporcional' }, percentualDono)
   const texto = (pontos: number) => (pontos / 100).toLocaleString('pt-BR')
-  return `${texto(partes.dono)}/${texto(partes.outra)}`
+  return { dono: texto(partes.dono), outra: texto(partes.outra) }
+}
+
+/** "70/30", com o dono primeiro. */
+export function rotuloDoPercentual(percentualDono: number): string {
+  const { dono, outra } = percentuaisDe(percentualDono)
+  return `${dono}/${outra}`
 }
 
 export function seloDaDivisao(

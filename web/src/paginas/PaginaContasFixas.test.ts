@@ -239,6 +239,19 @@ describe('PaginaContasFixas', () => {
     expect(corpoDe(api, 'PUT')).toEqual({ ativa: true })
   })
 
+  it('mostra em qual conta está reativando', async () => {
+    const paradas = [...contas, conta({ id: 4, descricao: 'Curso', ativa: false })]
+    simularApi({
+      ...base(usuario, paradas),
+      'PUT /api/contas-fixas/3/ativa': () => new Promise(() => {}),
+    })
+    const { tela } = await abrir('/contas-fixas')
+    await tela.get('[aria-label="Reativar Academia"]').trigger('click')
+
+    expect(tela.get('[aria-label="Reativando Academia"]').text()).toBe('Reativando...')
+    expect(tela.get('[aria-label="Reativar Curso"]').text()).toBe('')
+  })
+
   it.each([403, 404])('com %i, mostra a mensagem e recarrega a lista', async (status) => {
     const api = simularApi({
       ...base(),
