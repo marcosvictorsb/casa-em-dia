@@ -37,8 +37,13 @@ export function hoje(): string {
   return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`
 }
 
+const indiceDoMes = (mes: string) => Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5)) - 1
+
+/** Quantos meses `ate` está depois de `de`. Negativo se estiver antes. */
+export const mesesDepois = (de: string, ate: string) => indiceDoMes(ate) - indiceDoMes(de)
+
 export function mesVizinho(mes: string, passo: 1 | -1): string {
-  const total = Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5)) - 1 + passo
+  const total = indiceDoMes(mes) + passo
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`
 }
 
@@ -103,7 +108,11 @@ export function passaNoFiltro(
  * A outra pessoa não vê: segue a mesma regra da API, pelo tipo de divisão e não
  * pelo valor arredondado.
  */
-export function ehPrivado(lancamento: Lancamento, eu: Pessoa, percentualDono: number): boolean {
+export function ehPrivado(
+  lancamento: Pick<Lancamento, 'pagoPor' | 'divisao'>,
+  eu: Pessoa,
+  percentualDono: number,
+): boolean {
   if (lancamento.pagoPor !== eu) return false
   const ela = outraPessoa(eu)
   const { divisao } = lancamento
@@ -120,10 +129,33 @@ export function ehPrivado(lancamento: Lancamento, eu: Pessoa, percentualDono: nu
 }
 
 /** Valor e percentual do gasto que cabem a quem está logado. */
-export function minhaParte(lancamento: Lancamento, eu: Pessoa, percentualDono: number) {
+export function minhaParte(
+  lancamento: Pick<Lancamento, 'valor' | 'divisao'>,
+  eu: Pessoa,
+  percentualDono: number,
+) {
   const valor = dividir(lancamento.valor, lancamento.divisao, percentualDono)[eu]
   // O gasto nunca é zero. O percentual é só para leitura, sem casas decimais.
   return { valor, percentual: Math.round((valor / lancamento.valor) * 100) }
+}
+
+const NOMES_DOS_CAMPOS: Record<string, string> = {
+  data: 'data',
+  mes: 'mês de referência',
+  descricao: 'descrição',
+  categoria: 'categoria',
+  formaPagamento: 'forma de pagamento',
+  valor: 'valor',
+  pagoPor: 'quem pagou',
+  divisao: 'divisão',
+  diaVencimento: 'dia do vencimento',
+  mesInicio: 'mês de início',
+}
+
+/** A mensagem da API, seguida dos campos que ela apontou. */
+export function mensagemComCampos({ message, campos }: { message: string; campos?: string[] }) {
+  const nomes = campos?.map((nome) => NOMES_DOS_CAMPOS[nome.split('.')[0]!] ?? nome) ?? []
+  return nomes.length ? `${message} (${[...new Set(nomes)].join(', ')})` : message
 }
 
 export const semAcento = (texto: string) =>

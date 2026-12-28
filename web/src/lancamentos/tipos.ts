@@ -22,6 +22,8 @@ export interface Lancamento {
   valor: number
   pagoPor: Pessoa
   divisao: Divisao
+  /** Gerado por uma conta fixa. */
+  contaFixa: boolean
   podeEditar: boolean
 }
 
@@ -31,4 +33,28 @@ export interface LancamentosDoMes {
   lancamentos: Lancamento[]
 }
 
-export type DadosDoLancamento = Omit<Lancamento, 'id' | 'podeEditar'>
+export type DadosDoLancamento = Omit<Lancamento, 'id' | 'contaFixa' | 'podeEditar'>
+
+export interface ContaFixa {
+  id: number
+  descricao: string
+  categoria: string
+  formaPagamento: FormaPagamento
+  valor: number
+  pagoPor: Pessoa
+  divisao: Divisao
+  diaVencimento: number
+  mesInicio: string
+  ativa: boolean
+  podeEditar: boolean
+  minhaParte: number
+}
+
+export interface ContasFixas {
+  mes: string
+  percentualDono: number
+  totais: { valor: number; minhaParte: number }
+  contas: ContaFixa[]
+}
+
+export type DadosDaContaFixa = Omit<ContaFixa, 'id' | 'ativa' | 'podeEditar' | 'minhaParte'>

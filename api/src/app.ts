@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
 import type { Banco } from './banco'
 import { exigirOrigem } from './origem'
+import { rotasDeContasFixas } from './rotas/contas-fixas'
 import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeLeitura } from './rotas/leitura'
 import { rotasDeLogin } from './rotas/login'
@@ -12,9 +13,12 @@ export interface Dependencias {
   segredoJwt: string
   origens: string[]
   producao: boolean
+  /** Relógio que define o mês atual. Os testes passam uma data fixa. */
+  agora?: () => Date
 }
 
-export function criarApp({ banco, segredoJwt, origens, producao }: Dependencias) {
+export function criarApp(dependencias: Dependencias) {
+  const { banco, segredoJwt, origens, producao, agora = () => new Date() } = dependencias
   const app = express()
   app.disable('x-powered-by')
   app.use('/api', (_req, res, next) => {
@@ -32,7 +36,8 @@ export function criarApp({ banco, segredoJwt, origens, producao }: Dependencias)
   const sessao = criarSessao(segredoJwt, producao)
   app.use('/api', rotasDeLogin(banco, sessao, producao))
   app.use('/api', rotasDeLeitura(banco, sessao))
-  app.use('/api', rotasDeLancamentos(banco, sessao))
+  app.use('/api', rotasDeLancamentos(banco, sessao, agora))
+  app.use('/api', rotasDeContasFixas(banco, sessao, agora))
 
   app.use(tratarErro)
   return app

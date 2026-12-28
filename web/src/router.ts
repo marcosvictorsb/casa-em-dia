@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
+import PaginaContasFixas from './paginas/PaginaContasFixas.vue'
 import PaginaEntrar from './paginas/PaginaEntrar.vue'
 import PaginaLancamentos from './paginas/PaginaLancamentos.vue'
 import { useSessao } from './stores/sessao'
@@ -8,6 +9,7 @@ export function criarRouter(historico: RouterHistory) {
     history: historico,
     routes: [
       { path: '/', component: PaginaLancamentos },
+      { path: '/contas-fixas', component: PaginaContasFixas },
       { path: '/entrar', component: PaginaEntrar, meta: { publica: true } },
       { path: '/:resto(.*)*', redirect: '/' },
     ],

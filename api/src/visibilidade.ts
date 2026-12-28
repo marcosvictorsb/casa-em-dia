@@ -14,26 +14,51 @@ export function lancamentosVisiveis(
   usuario: UsuarioLogado,
   mesesSemMinhaParte: string[],
 ): Prisma.LancamentoWhereInput {
-  const dono = usuario.papel === 'DONO'
   return {
     casaId: usuario.casaId,
     OR: [
-      { pagoPorId: usuario.id },
-      { divisao: 'MEIO' },
+      ...visiveisEmQualquerMes(usuario),
       { divisao: 'PROPORCIONAL', mes: { notIn: mesesSemMinhaParte } },
-      { divisao: dono ? 'SO_DONO' : 'SO_OUTRA' },
-      {
-        divisao: 'PERSONALIZADO',
-        [dono ? 'parteDonoCentavos' : 'parteOutraCentavos']: { not: 0 },
-      },
     ],
   }
 }
 
+/** A mesma regra para as contas fixas, que não têm mês: vale o percentual atual. */
+export function contasFixasVisiveis(
+  usuario: UsuarioLogado,
+  percentualDonoAtual: number,
+): Prisma.ContaFixaWhereInput {
+  const tenhoParte = percentualDonoAtual !== percentualSemParte(usuario)
+  return {
+    casaId: usuario.casaId,
+    OR: [
+      ...visiveisEmQualquerMes(usuario),
+      ...(tenhoParte ? [{ divisao: 'PROPORCIONAL' as const }] : []),
+    ],
+  }
+}
+
+/** O que não depende do percentual. */
+function visiveisEmQualquerMes(usuario: UsuarioLogado) {
+  const dono = usuario.papel === 'DONO'
+  return [
+    { pagoPorId: usuario.id },
+    { divisao: 'MEIO' as const },
+    { divisao: dono ? ('SO_DONO' as const) : ('SO_OUTRA' as const) },
+    {
+      divisao: 'PERSONALIZADO' as const,
+      [dono ? 'parteDonoCentavos' : 'parteOutraCentavos']: { not: 0 },
+    },
+  ]
+}
+
+/** Percentual do dono que deixa a pessoa com 0%. */
+const percentualSemParte = (usuario: UsuarioLogado) => (usuario.papel === 'DONO' ? 0 : 10000)
+
 /** O filtro acima, já com os meses de 0% lidos do banco para quem está logado. */
 export async function filtroDoUsuario(banco: Banco, usuario: UsuarioLogado) {
   const semMinhaParte = await banco.percentual.findMany({
-    where: { casaId: usuario.casaId, percentualDono: usuario.papel === 'DONO' ? 0 : 10000 },
+    where: { casaId: usuario.casaId, percentualDono: percentualSemParte(usuario) },
     select: { mes: true },
   })
   return lancamentosVisiveis(

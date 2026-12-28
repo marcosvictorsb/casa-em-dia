@@ -1,5 +1,5 @@
 import type { Banco } from './banco'
-import { Prisma } from './gerado/prisma/client'
+import { repetirEmDeadlock } from './deadlock'
 
 const PERCENTUAL_INICIAL = 7000
 
@@ -26,21 +26,7 @@ export async function fixarPercentual(
   mes: string,
   percentualDono: number,
 ) {
-  await gravarSeFaltar(banco, { casaId, mes, percentualDono })
-}
-
-/**
- * Pedidos ao mesmo tempo: o primeiro grava e os outros não mudam nada. O MySQL
- * pode desfazer um deles por deadlock, e aí basta repetir.
- */
-async function gravarSeFaltar(banco: Banco, data: Prisma.PercentualCreateManyInput) {
-  for (let tentativa = 1; ; tentativa++) {
-    try {
-      await banco.percentual.createMany({ data: [data], skipDuplicates: true })
-      return
-    } catch (erro) {
-      const deadlock = erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2034'
-      if (!deadlock || tentativa === 5) throw erro
-    }
-  }
+  // Pedidos ao mesmo tempo: o primeiro grava e os outros não mudam nada
+  const data = { casaId, mes, percentualDono }
+  await repetirEmDeadlock(() => banco.percentual.createMany({ data: [data], skipDuplicates: true }))
 }

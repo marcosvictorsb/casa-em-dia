@@ -26,6 +26,7 @@ export function prepararBancoDeTeste(): Banco {
 export async function esvaziar(banco: Banco) {
   await banco.pagamentoAcerto.deleteMany()
   await banco.lancamento.deleteMany()
+  await banco.contaFixaMes.deleteMany()
   await banco.contaFixa.deleteMany()
   await banco.reserva.deleteMany()
   await banco.renda.deleteMany()

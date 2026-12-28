@@ -1,50 +1,40 @@
-import { dividir, type Divisao } from '@financeiro/dominio'
 import { Router, type Response } from 'express'
 import { z } from 'zod'
 import type { Banco } from '../banco'
+import { gerarLancamentos } from '../geracao'
 import type { Lancamento, Papel, Prisma } from '../gerado/prisma/client'
-import { CATEGORIAS, FORMAS_PAGAMENTO, NOMES_DAS_FORMAS, nomeDaForma } from '../opcoes'
+import { mesEmSaoPaulo } from '../mes'
+import { nomeDaForma } from '../opcoes'
 import { fixarPercentual, percentualDoMes } from '../percentual'
 import { pessoaDoPapel } from '../pessoa'
 import type { criarSessao, UsuarioLogado } from '../sessao'
 import { filtroDoUsuario } from '../visibilidade'
+import {
+  camposDoGasto,
+  colunasDoGasto,
+  idEditavel,
+  lerCorpo,
+  paraDivisao,
+  recusar,
+} from './gasto'
 import { lerMes, mesDeReferencia } from './leitura'
 
-/** Maior valor que cabe na coluna inteira do banco. */
-const MAXIMO = 2_147_483_647
-const centavos = z.int().min(-MAXIMO).max(MAXIMO)
-
-// Campos a mais (id, casaId, pagoPorId...) são descartados
+// Campos a mais (id, casaId, pagoPorId, contaFixaId...) são descartados
 const corpo = z.object({
   data: z.iso.date().regex(/^20/),
   mes: mesDeReferencia.optional(),
-  descricao: z.string().trim().min(1).max(200),
-  categoria: z.enum(CATEGORIAS),
-  formaPagamento: z.enum(NOMES_DAS_FORMAS),
-  valor: centavos.refine((valor) => valor !== 0),
-  pagoPor: z.enum(['dono', 'outra']),
-  divisao: z.discriminatedUnion('tipo', [
-    z.object({ tipo: z.literal('proporcional') }),
-    z.object({ tipo: z.literal('meio') }),
-    z.object({ tipo: z.literal('soDono') }),
-    z.object({ tipo: z.literal('soOutra') }),
-    z.object({ tipo: z.literal('personalizado'), parteDono: centavos, parteOutra: centavos }),
-  ]),
+  ...camposDoGasto,
 })
-
-const TIPOS = {
-  proporcional: 'PROPORCIONAL',
-  meio: 'MEIO',
-  soDono: 'SO_DONO',
-  soOutra: 'SO_OUTRA',
-  personalizado: 'PERSONALIZADO',
-} as const
 
 const comPagador = { pagoPor: { select: { papel: true } } } satisfies Prisma.LancamentoInclude
 
 type ComPagador = Lancamento & { pagoPor: { papel: Papel } }
 
-export function rotasDeLancamentos(banco: Banco, sessao: ReturnType<typeof criarSessao>) {
+export function rotasDeLancamentos(
+  banco: Banco,
+  sessao: ReturnType<typeof criarSessao>,
+  agora: () => Date,
+) {
   const rotas = Router()
   const login = sessao.exigirLogin(banco)
 
@@ -52,6 +42,7 @@ export function rotasDeLancamentos(banco: Banco, sessao: ReturnType<typeof criar
     const mes = lerMes(req, res)
     if (!mes) return
     const usuario = res.locals.usuario as UsuarioLogado
+    await gerarLancamentos(banco, usuario.casaId, mesEmSaoPaulo(agora()))
     const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
     const lancamentos = await banco.lancamento.findMany({
       where: { AND: [{ mes }, await filtroDoUsuario(banco, usuario)] },
@@ -79,7 +70,7 @@ export function rotasDeLancamentos(banco: Banco, sessao: ReturnType<typeof criar
   // Substitui o lançamento inteiro
   rotas.put('/lancamentos/:id', login, async (req, res) => {
     const usuario = res.locals.usuario as UsuarioLogado
-    const id = await idEditavel(banco, usuario, req.params.id, res)
+    const id = await lancamentoEditavel(banco, usuario, req.params.id, res)
     if (!id) return
     const dados = await prepararDados(banco, usuario, req.body, res)
     if (!dados) return
@@ -95,7 +86,7 @@ export function rotasDeLancamentos(banco: Banco, sessao: ReturnType<typeof criar
 
   rotas.delete('/lancamentos/:id', login, async (req, res) => {
     const usuario = res.locals.usuario as UsuarioLogado
-    const id = await idEditavel(banco, usuario, req.params.id, res)
+    const id = await lancamentoEditavel(banco, usuario, req.params.id, res)
     if (!id) return
     const { count } = await banco.lancamento.deleteMany({
       where: { id, casaId: usuario.casaId, pagoPorId: usuario.id },
@@ -111,30 +102,21 @@ function naoEncontrado(res: Response) {
   res.status(404).json({ erro: 'Lançamento não encontrado' })
 }
 
-/** Invisível responde 404, como se não existisse. Visível mas pago pelo outro, 403. */
-async function idEditavel(
-  banco: Banco,
-  usuario: UsuarioLogado,
-  texto: unknown,
-  res: Response,
-): Promise<number | null> {
-  const id = Number(texto)
-  const lancamento =
-    Number.isInteger(id) && id > 0 && id <= MAXIMO
-      ? await banco.lancamento.findFirst({
-          where: { AND: [{ id }, await filtroDoUsuario(banco, usuario)] },
-          select: { pagoPorId: true },
-        })
-      : null
-  if (!lancamento) {
-    naoEncontrado(res)
-    return null
-  }
-  if (lancamento.pagoPorId !== usuario.id) {
-    res.status(403).json({ erro: 'Somente quem pagou pode editar ou excluir' })
-    return null
-  }
-  return id
+function lancamentoEditavel(banco: Banco, usuario: UsuarioLogado, id: unknown, res: Response) {
+  return idEditavel(
+    usuario,
+    id,
+    async (id) =>
+      banco.lancamento.findFirst({
+        where: { AND: [{ id }, await filtroDoUsuario(banco, usuario)] },
+        select: { pagoPorId: true },
+      }),
+    {
+      naoEncontrado: 'Lançamento não encontrado',
+      proibido: 'Somente quem pagou pode editar ou excluir',
+    },
+    res,
+  )
 }
 
 /** Valida o corpo e devolve as colunas a gravar, ou responde o erro e devolve nulo. */
@@ -144,73 +126,17 @@ async function prepararDados(
   recebido: unknown,
   res: Response,
 ) {
-  const recusar = (erro: string, campos?: string[]) => {
-    res.status(400).json({ erro, campos })
-    return null
-  }
-
-  const lido = corpo.safeParse(recebido)
-  if (!lido.success) {
-    const campos = [...new Set(lido.error.issues.map((problema) => problema.path.join('.')))]
-    return recusar('Confira os dados do lançamento', campos)
-  }
-  const dados = lido.data
+  const dados = lerCorpo(corpo, recebido, 'Confira os dados do lançamento', res)
+  if (!dados) return null
   const mes = dados.mes ?? dados.data.slice(0, 7)
-  if (!mesDeReferencia.safeParse(mes).success) return recusar('Confira os dados', ['mes'])
+  if (!mesDeReferencia.safeParse(mes).success) return recusar(res, 'Confira os dados', ['mes'])
 
   const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
-  let partes
-  try {
-    partes = dividir(dados.valor, dados.divisao, percentualDono)
-  } catch (erro) {
-    return recusar((erro as Error).message, ['divisao'])
-  }
-
-  const eu = pessoaDoPapel(usuario.papel)
-  // Quem paga sempre vê. Pago pela outra pessoa, só com parte minha.
-  if (dados.pagoPor !== eu && partes[eu] === 0) {
-    return recusar('Você precisa ter parte em um gasto pago pela outra pessoa', ['divisao'])
-  }
-
-  const pagador = await banco.usuario.findFirstOrThrow({
-    where: { casaId: usuario.casaId, papel: dados.pagoPor === 'dono' ? 'DONO' : 'OUTRA' },
-    select: { id: true },
-  })
-  const divisao: Divisao = dados.divisao
+  const colunas = await colunasDoGasto(banco, usuario, dados, percentualDono, res)
+  if (!colunas) return null
   // Só depois de tudo validado
   await fixarPercentual(banco, usuario.casaId, mes, percentualDono)
-  return {
-    pagoPorId: pagador.id,
-    data: new Date(dados.data),
-    mes,
-    descricao: dados.descricao,
-    categoria: dados.categoria,
-    formaPagamento: FORMAS_PAGAMENTO[dados.formaPagamento],
-    valorCentavos: dados.valor,
-    divisao: TIPOS[divisao.tipo],
-    parteDonoCentavos: divisao.tipo === 'personalizado' ? divisao.parteDono : null,
-    parteOutraCentavos: divisao.tipo === 'personalizado' ? divisao.parteOutra : null,
-  }
-}
-
-function paraDivisao(lancamento: Lancamento): Divisao {
-  switch (lancamento.divisao) {
-    case 'PROPORCIONAL':
-      return { tipo: 'proporcional' }
-    case 'MEIO':
-      return { tipo: 'meio' }
-    case 'SO_DONO':
-      return { tipo: 'soDono' }
-    case 'SO_OUTRA':
-      return { tipo: 'soOutra' }
-    case 'PERSONALIZADO':
-      // O banco exige as duas partes neste tipo
-      return {
-        tipo: 'personalizado',
-        parteDono: lancamento.parteDonoCentavos!,
-        parteOutra: lancamento.parteOutraCentavos!,
-      }
-  }
+  return { ...colunas, data: new Date(dados.data), mes }
 }
 
 function paraResposta(lancamento: ComPagador, usuario: UsuarioLogado) {
@@ -224,6 +150,7 @@ function paraResposta(lancamento: ComPagador, usuario: UsuarioLogado) {
     valor: lancamento.valorCentavos,
     pagoPor: pessoaDoPapel(lancamento.pagoPor.papel),
     divisao: paraDivisao(lancamento),
+    contaFixa: lancamento.contaFixaId !== null,
     podeEditar: lancamento.pagoPorId === usuario.id,
   }
 }

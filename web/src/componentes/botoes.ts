@@ -4,5 +4,8 @@ const base =
 export const botaoPrincipal = `${base} bg-primaria text-white hover:bg-primaria-forte`
 export const botaoSecundario = `${base} border border-borda bg-white hover:bg-fundo-suave`
 export const botaoPerigo = `${base} bg-erro text-white hover:opacity-90`
+export const rotulo = 'flex flex-col gap-1 text-sm font-semibold'
+export const opcao =
+  'flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-borda px-4 text-sm font-semibold has-checked:border-primaria has-checked:bg-primaria-suave has-focus-visible:outline-2 has-focus-visible:outline-primaria'
 export const campo =
   'min-h-11 w-full rounded-xl border border-borda bg-white px-3 py-2 text-sm focus:border-primaria focus:outline-2 focus:outline-primaria'

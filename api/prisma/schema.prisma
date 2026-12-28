@@ -109,25 +109,43 @@ model Reserva {
 }
 
 model ContaFixa {
-  id                 Int         @id @default(autoincrement())
-  casaId             Int         @map("casa_id")
-  pagoPorId          Int         @map("pago_por_id")
-  descricao          String      @db.VarChar(200)
-  categoria          String      @db.VarChar(60)
-  valorCentavos      Int         @map("valor_centavos")
-  diaVencimento      Int?        @map("dia_vencimento")
+  id                 Int            @id @default(autoincrement())
+  casaId             Int            @map("casa_id")
+  pagoPorId          Int            @map("pago_por_id")
+  descricao          String         @db.VarChar(200)
+  categoria          String         @db.VarChar(60)
+  valorCentavos      Int            @map("valor_centavos")
+  diaVencimento      Int            @map("dia_vencimento")
+  formaPagamento     FormaPagamento @map("forma_pagamento")
+  /// Primeiro mês em que a conta vira lançamento
+  mesInicio          String         @map("mes_inicio") @db.Char(7)
   divisao            TipoDivisao
-  parteDonoCentavos  Int?        @map("parte_dono_centavos")
-  parteOutraCentavos Int?        @map("parte_outra_centavos")
-  ativa              Boolean     @default(true)
+  parteDonoCentavos  Int?           @map("parte_dono_centavos")
+  parteOutraCentavos Int?           @map("parte_outra_centavos")
+  ativa              Boolean        @default(true)
 
-  casa        Casa         @relation(fields: [casaId], references: [id])
-  pagoPor     Usuario      @relation(fields: [casaId, pagoPorId], references: [casaId, id])
+  casa        Casa           @relation(fields: [casaId], references: [id])
+  pagoPor     Usuario        @relation(fields: [casaId, pagoPorId], references: [casaId, id])
   lancamentos Lancamento[]
+  meses       ContaFixaMes[]
 
   @@unique([casaId, id])
   @@index([casaId, pagoPorId])
   @@map("contas_fixas")
+}
+
+/// Meses já resolvidos de uma conta fixa: gerados, ou pulados enquanto desativada.
+/// Fica mesmo que o lançamento seja excluído, para ele não voltar.
+model ContaFixaMes {
+  casaId      Int    @map("casa_id")
+  contaFixaId Int    @map("conta_fixa_id")
+  mes         String @db.Char(7)
+
+  contaFixa ContaFixa @relation(fields: [casaId, contaFixaId], references: [casaId, id], onDelete: Restrict)
+
+  @@id([contaFixaId, mes])
+  @@index([casaId, contaFixaId])
+  @@map("contas_fixas_meses")
 }
 
 model Lancamento {

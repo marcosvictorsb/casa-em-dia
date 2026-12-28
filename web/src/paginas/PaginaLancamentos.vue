@@ -220,6 +220,9 @@ async function excluir() {
       {{ paraExcluir.descricao }}, {{ formatarCentavos(paraExcluir.valor) }}. Não é possível
       desfazer.
     </p>
+    <p v-if="paraExcluir.contaFixa" class="mt-2 text-sm">
+      A exclusão vale só para este mês: a conta fixa não recria este gasto.
+    </p>
     <p
       v-if="erroAoExcluir"
       class="mt-3 rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro"

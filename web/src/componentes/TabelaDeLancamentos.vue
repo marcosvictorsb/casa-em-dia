@@ -34,6 +34,12 @@ const acao = 'min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold hove
           <td class="py-3 pr-4 whitespace-nowrap tabular-nums">{{ dataCurta(item.data) }}</td>
           <td class="py-3 pr-4">
             <span class="block font-semibold break-words">{{ item.descricao }}</span>
+            <span
+              v-if="item.contaFixa"
+              class="selo-fixa mr-2 rounded-lg border border-borda bg-fundo-suave px-2 text-xs font-semibold"
+            >
+              Fixa
+            </span>
             <span class="text-[13px] text-texto-suave">
               <template v-if="ehPrivado(item, eu, percentualDono)">
                 <span aria-hidden="true">🔒</span> Privado, só você vê

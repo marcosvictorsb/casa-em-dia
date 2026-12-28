@@ -26,7 +26,10 @@ export function simularApi(rotas: Rotas) {
 export async function abrir(caminho: string) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  const router = criarRouter(createMemoryHistory())
+  const historico = createMemoryHistory()
+  // A navegação inicial, feita ao montar, parte daqui. Sem isso, iria sempre para "/"
+  historico.replace(caminho)
+  const router = criarRouter(historico)
   router.push(caminho)
   const tela = mount(App, { global: { plugins: [pinia, router] } })
   await router.isReady()

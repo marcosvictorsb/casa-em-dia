@@ -11,7 +11,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: um teste mostra que um usuário não lê salário nem gasto pessoal do outro.
 - [x] **4. Lançamentos** (`frontend`): lista, filtros, criar, editar e excluir.
   Pronto quando: um gasto criado por um usuário, se dividido, aparece para o outro.
-- [ ] **5. Contas fixas** (`banco` e `frontend`): cadastro e repetição mensal.
+- [x] **5. Contas fixas** (`banco` e `frontend`): cadastro e repetição mensal.
   Pronto quando: o mês novo já traz as contas e o valor pode ser ajustado só nele.
 - [ ] **6. Resumo e acerto** (`frontend`): telas, visão de cada pessoa e "marcar como pago".
   Pronto quando: o exemplo, lançado no app, mostra o mesmo resultado da tarefa 2.

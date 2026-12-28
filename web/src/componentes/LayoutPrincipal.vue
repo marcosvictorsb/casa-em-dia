@@ -34,6 +34,13 @@ async function sair() {
         >
           Lançamentos
         </RouterLink>
+        <RouterLink
+          to="/contas-fixas"
+          class="flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold hover:bg-fundo-suave"
+          exact-active-class="bg-primaria-suave text-primaria"
+        >
+          Contas fixas
+        </RouterLink>
       </nav>
       <div v-if="sessao.usuario" class="mt-auto flex flex-col gap-3 border-t border-borda pt-4">
         <p class="font-semibold break-words">{{ sessao.usuario.nome }}</p>

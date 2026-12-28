@@ -109,6 +109,7 @@ describe.each([
       valor: 10000,
       pagoPor: eu,
       divisao: { tipo: 'proporcional' },
+      contaFixa: false,
     }
     expect(resposta.body).toEqual({ ...esperado, podeEditar: true })
     expect((await listar(eu)).lancamentos).toEqual([{ ...esperado, podeEditar: true }])

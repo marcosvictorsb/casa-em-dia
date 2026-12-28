@@ -16,6 +16,7 @@ const gasto = (dados: Partial<Lancamento>): Lancamento => ({
   valor: 10000,
   pagoPor: 'dono',
   divisao: { tipo: 'proporcional' },
+  contaFixa: false,
   podeEditar: true,
   ...dados,
 })
@@ -124,6 +125,15 @@ describe('PaginaLancamentos', () => {
     const { tela } = await abrir('/')
     await botao(tela, filtro).trigger('click')
     expect(descricoes(tela)).toEqual(esperado)
+  })
+
+  it('marca o lançamento gerado por conta fixa', async () => {
+    simularApi({
+      ...base(),
+      'GET /api/lancamentos?mes=2026-12': doMes([gasto({ contaFixa: true }), gasto({ id: 2 })]),
+    })
+    const { tela } = await abrir('/')
+    expect(linhas(tela).map((tr) => tr.find('.selo-fixa').exists())).toEqual([false, true])
   })
 
   it('busca sem diferenciar acento', async () => {
