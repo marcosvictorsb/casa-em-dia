@@ -198,6 +198,8 @@ try {
         return rota.abort()
       }
       if (!url.pathname.startsWith('/api/')) return rota.continue()
+      // Única gravação simulada, para capturar o aviso de sucesso
+      if (url.pathname === '/api/senha') return rota.fulfill({ status: 204 })
       const corpo = extras[url.pathname] ?? respostas[url.pathname]
       if (!corpo || rota.request().method() !== 'GET' || (!logado && url.pathname === '/api/eu')) {
         return rota.fulfill({ status: 401, json: { erro: 'Faça login para continuar' } })
@@ -287,6 +289,17 @@ try {
   for (const [nome, caminho, extras] of telas) {
     const pagina = await abrir(caminho, { extras })
     await salvar(pagina, nome)
+    if (nome === 'configuracoes') {
+      await pagina.fill('#senha-atual', 'senha-ficticia-1')
+      await pagina.fill('#nova-senha', 'senha-ficticia-2')
+      await pagina.fill('#confirmacao-da-senha', 'senha-ficticia-3')
+      await pagina.click('.senha [type="submit"]')
+      await salvar(pagina, 'senha-com-erro')
+      await pagina.fill('#confirmacao-da-senha', 'senha-ficticia-2')
+      await pagina.click('.senha [type="submit"]')
+      await pagina.waitForSelector('.senha [role="status"]')
+      await salvar(pagina, 'senha-trocada')
+    }
     if (nome === 'acerto') {
       await pagina.click('.pagar-parte')
       await salvar(pagina, 'pagamento-parcial', {})

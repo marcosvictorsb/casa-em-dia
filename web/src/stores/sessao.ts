@@ -10,6 +10,9 @@ export interface Usuario {
 
 const SESSAO_ENCERRADA = 'Sua sessão terminou. Entre novamente.'
 
+/** Única recusa em que o motivo do 401 interessa a quem está na tela. */
+const MUITAS_TENTATIVAS = 'Muitas tentativas. Entre novamente.'
+
 const CONTA_MUDOU = 'Outra conta entrou neste navegador. Nada foi salvo.'
 
 const semSessao = (erro: unknown) => erro instanceof ErroDaApi && erro.status === 401
@@ -56,7 +59,8 @@ export const useSessao = defineStore('sessao', () => {
   function encerrarSe401(erro: unknown) {
     if (semSessao(erro) && usuario.value) {
       usuario.value = null
-      erroAoVerificar.value = SESSAO_ENCERRADA
+      const { message } = erro as ErroDaApi
+      erroAoVerificar.value = message === MUITAS_TENTATIVAS ? message : SESSAO_ENCERRADA
     }
   }
 

@@ -19,6 +19,10 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: o exemplo, lançado no app, mostra o mesmo resultado da tarefa 2.
 - [x] **6.1 Previsão de meses futuros** (`banco` e `frontend`): contas fixas aparecem como "Previsto", sem gravar.
   Pronto quando: um mês futuro mostra as contas fixas e a previsão do acerto e da sobra, sem permitir editar ou pagar.
+- [x] **6.2 Segurança e troca de senha** (`banco` e `frontend`): sessões no servidor, trocar senha e limite de login.
+  Pronto quando: a senha é trocada pela tela e "Sair" invalida o acesso.
+- [ ] **6.3 Preparar a publicação** (`banco`): API servindo as telas, Docker de produção e backup.
+  Pronto quando: o app sobe em modo de produção na própria máquina e o backup é restaurado em um banco de teste.
 
 ## Fase 2: Cartão
 - [ ] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.

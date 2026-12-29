@@ -5,6 +5,7 @@ import MeuSalario from '../componentes/MeuSalario.vue'
 import MinhasReservas from '../componentes/MinhasReservas.vue'
 import PercentualDoMes from '../componentes/PercentualDoMes.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
+import TrocarSenha from '../componentes/TrocarSenha.vue'
 import { useDadosDoMes } from '../lancamentos/dados-do-mes'
 import { nomeDe, outraPessoa } from '../lancamentos/textos'
 import type { Percentual, Renda, Reserva } from '../lancamentos/tipos'
@@ -44,5 +45,7 @@ const { mes, eu, membros, dados, erro, carregar } = useDadosDoMes(async (pedido)
       />
       <MinhasReservas :mes="dados.mes" :reservas="dados.reservas" @mudou="carregar" />
     </div>
+    <!-- Não depende do mês: fica fora, para não perder o que foi digitado -->
+    <TrocarSenha class="mt-6" />
   </div>
 </template>

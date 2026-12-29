@@ -61,12 +61,25 @@ model Usuario {
   contasFixas ContaFixa[]
   lancamentos Lancamento[]
   pagamentos  PagamentoAcerto[]
+  sessoes     Sessao[]
 
   // Uma casa tem no máximo um dono e uma outra pessoa
   @@unique([casaId, papel])
   // Alvo das chaves compostas: quem paga precisa ser da mesma casa
   @@unique([casaId, id])
   @@map("usuarios")
+}
+
+/// Uma linha por login em vigor. Apagar a linha invalida o token na hora.
+model Sessao {
+  id        String   @id @db.Char(36)
+  usuarioId Int      @map("usuario_id")
+  expiraEm  DateTime @map("expira_em")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("sessoes")
 }
 
 model Percentual {
