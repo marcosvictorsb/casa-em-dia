@@ -5,6 +5,7 @@ import type { Lancamento, Membro } from '../lancamentos/tipos'
 import { iconeDaCategoria, ICONES_DAS_FORMAS } from './aparencia'
 import IconeMaterial from './IconeMaterial.vue'
 import SeloDaDivisao from './SeloDaDivisao.vue'
+import SeloPrevisto from './SeloPrevisto.vue'
 
 defineProps<{
   lancamentos: Lancamento[]
@@ -48,10 +49,13 @@ const acao =
               >
                 Fixa
               </span>
+              <SeloPrevisto v-if="item.previsto" />
             </div>
             <span class="mt-0.5 block text-[13px] text-texto-suave">
               <template v-if="ehPrivado(item, eu, percentualDono)">Privado, só você vê</template>
-              <template v-else>Pago por {{ nomeDe(membros, item.pagoPor) }}</template>
+              <template v-else>
+                {{ item.previsto ? 'Quem paga:' : 'Pago por' }} {{ nomeDe(membros, item.pagoPor) }}
+              </template>
             </span>
           </td>
           <td class="py-3 pr-3">
@@ -107,7 +111,7 @@ const acao =
               </button>
             </template>
             <span v-else class="inline-block w-20 text-xs whitespace-normal text-texto-suave">
-              Só quem pagou altera
+              {{ item.previsto ? 'Disponível quando o mês chegar' : 'Só quem pagou altera' }}
             </span>
           </td>
         </tr>

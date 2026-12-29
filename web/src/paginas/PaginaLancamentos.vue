@@ -3,6 +3,7 @@ import { formatarCentavos, totalDosValores } from '@financeiro/dominio'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { ErroDaApi } from '../api'
+import AvisoDePrevisao from '../componentes/AvisoDePrevisao.vue'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
 import IconeMaterial from '../componentes/IconeMaterial.vue'
 import type { NomeDoIcone } from '../componentes/icones'
@@ -94,9 +95,10 @@ const totalVisivel = computed(() => totalDosValores(visiveis.value))
 const oQueSoma = computed(() => {
   const total = doMes.value?.lancamentos.length ?? 0
   const nome = total === 1 ? 'lançamento' : 'lançamentos'
+  const previsto = doMes.value?.previsao ? ' previsto' : ''
   return visiveis.value.length === total
-    ? `${total} ${nome} · total do mês que você vê`
-    : `${visiveis.value.length} de ${total} ${nome} · total dos filtrados`
+    ? `${total} ${nome} · total${previsto} do mês que você vê`
+    : `${visiveis.value.length} de ${total} ${nome} · total${previsto} dos filtrados`
 })
 
 /** `undefined`: janela fechada. `null`: gasto novo. */
@@ -164,69 +166,76 @@ async function excluir() {
       Carregando lançamentos...
     </p>
 
-    <section
-      v-else-if="doMes.lancamentos.length === 0"
-      class="rounded-2xl border border-borda bg-white p-10 text-center"
-    >
-      <p class="font-semibold">Nenhum lançamento em {{ nomeDoMes(mes) }}</p>
-      <p class="mt-1 text-sm text-texto-suave">Use "Novo gasto" para registrar o primeiro.</p>
-    </section>
-
     <template v-else>
-      <section class="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="relative w-full max-w-md">
-            <IconeMaterial
-              nome="search"
-              class="pointer-events-none absolute top-1/2 left-3 !size-5 -translate-y-1/2 text-texto-suave"
-            />
-            <input
-              v-model="busca"
-              type="search"
-              aria-label="Buscar por descrição ou categoria"
-              placeholder="Buscar por descrição ou categoria..."
-              :class="[campo, '!bg-fundo-suave !pl-10']"
-            />
-          </div>
-          <p class="resumo flex items-baseline gap-4" role="status">
-            <span class="text-[13px] text-texto-suave">{{ oQueSoma }}</span>
-            <span class="total-visivel font-titulo text-xl font-semibold tabular-nums">
-              {{ formatarCentavos(totalVisivel) }}
-            </span>
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Filtros">
-          <button
-            v-for="item in filtros"
-            :key="item.valor"
-            type="button"
-            class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria"
-            :class="
-              filtro === item.valor
-                ? 'border-primaria bg-primaria text-white'
-                : 'border-borda bg-fundo-suave text-texto-suave'
-            "
-            :aria-pressed="filtro === item.valor"
-            @click="filtro = item.valor"
-          >
-            <IconeMaterial v-if="item.icone" :nome="item.icone" />
-            {{ item.rotulo }}
-          </button>
-        </div>
+      <AvisoDePrevisao v-if="doMes.previsao" :mes="doMes.mes" />
+
+      <section
+        v-if="doMes.lancamentos.length === 0"
+        class="rounded-2xl border border-borda bg-white p-10 text-center"
+      >
+        <p class="font-semibold">Nenhum lançamento em {{ nomeDoMes(mes) }}</p>
+        <p class="mt-1 text-sm text-texto-suave">
+          <template v-if="doMes.previsao">Também não há contas fixas previstas. </template>
+          Use "Novo gasto" para registrar o primeiro.
+        </p>
       </section>
 
-      <TabelaDeLancamentos
-        v-if="visiveis.length"
-        :lancamentos="visiveis"
-        :eu="eu"
-        :membros="membros"
-        :percentual-dono="doMes.percentualDono"
-        @editar="emEdicao = $event"
-        @excluir="pedirExclusao"
-      />
-      <p v-else class="rounded-2xl border border-borda bg-white p-10 text-center text-texto-suave">
-        Nenhum lançamento encontrado com essa busca ou filtro.
-      </p>
+      <template v-else>
+        <section class="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="relative w-full max-w-md">
+              <IconeMaterial
+                nome="search"
+                class="pointer-events-none absolute top-1/2 left-3 !size-5 -translate-y-1/2 text-texto-suave"
+              />
+              <input
+                v-model="busca"
+                type="search"
+                aria-label="Buscar por descrição ou categoria"
+                placeholder="Buscar por descrição ou categoria..."
+                :class="[campo, '!bg-fundo-suave !pl-10']"
+              />
+            </div>
+            <p class="resumo flex items-baseline gap-4" role="status">
+              <span class="text-[13px] text-texto-suave">{{ oQueSoma }}</span>
+              <span class="total-visivel font-titulo text-xl font-semibold tabular-nums">
+                {{ formatarCentavos(totalVisivel) }}
+              </span>
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Filtros">
+            <button
+              v-for="item in filtros"
+              :key="item.valor"
+              type="button"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria"
+              :class="
+                filtro === item.valor
+                  ? 'border-primaria bg-primaria text-white'
+                  : 'border-borda bg-fundo-suave text-texto-suave'
+              "
+              :aria-pressed="filtro === item.valor"
+              @click="filtro = item.valor"
+            >
+              <IconeMaterial v-if="item.icone" :nome="item.icone" />
+              {{ item.rotulo }}
+            </button>
+          </div>
+        </section>
+
+        <TabelaDeLancamentos
+          v-if="visiveis.length"
+          :lancamentos="visiveis"
+          :eu="eu"
+          :membros="membros"
+          :percentual-dono="doMes.percentualDono"
+          @editar="emEdicao = $event"
+          @excluir="pedirExclusao"
+        />
+        <p v-else class="rounded-2xl border border-borda bg-white p-10 text-center text-texto-suave">
+          Nenhum lançamento encontrado com essa busca ou filtro.
+        </p>
+      </template>
     </template>
   </div>
 

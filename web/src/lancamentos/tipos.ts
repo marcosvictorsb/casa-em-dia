@@ -13,7 +13,8 @@ export interface Opcoes {
 }
 
 export interface Lancamento {
-  id: number
+  /** Texto ("previsto-<n>") nos previstos, que não existem no banco. */
+  id: number | string
   data: string
   mes: string
   descricao: string
@@ -24,16 +25,20 @@ export interface Lancamento {
   divisao: Divisao
   /** Gerado por uma conta fixa. */
   contaFixa: boolean
+  /** Conta fixa de um mês futuro, ainda não lançada. */
+  previsto: boolean
   podeEditar: boolean
 }
 
 export interface LancamentosDoMes {
   mes: string
   percentualDono: number
+  /** Mês futuro: os valores podem mudar. */
+  previsao: boolean
   lancamentos: Lancamento[]
 }
 
-export type DadosDoLancamento = Omit<Lancamento, 'id' | 'contaFixa' | 'podeEditar'>
+export type DadosDoLancamento = Omit<Lancamento, 'id' | 'contaFixa' | 'previsto' | 'podeEditar'>
 
 export interface ContaFixa {
   id: number
@@ -60,7 +65,7 @@ export interface ContasFixas {
 export type DadosDaContaFixa = Omit<ContaFixa, 'id' | 'ativa' | 'podeEditar' | 'minhaParte'>
 
 export interface ItemDoAcerto {
-  id: number
+  id: number | string
   data: string
   descricao: string
   categoria: string
@@ -70,6 +75,7 @@ export interface ItemDoAcerto {
   divisao: Divisao
   parteDono: number
   parteOutra: number
+  previsto: boolean
 }
 
 export interface Transferencia {
@@ -106,6 +112,8 @@ export interface Percentual {
 
 export interface ResumoDoMes {
   mes: string
+  /** Mês futuro: os valores podem mudar e não há pagamento. */
+  previsao: boolean
   eu: Pessoa
   percentualDono: number
   minhaParte: number

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { blocosDoAcerto, formatarCentavos, type Pessoa } from '@financeiro/dominio'
 import { computed, ref, watch } from 'vue'
+import AvisoDePrevisao from '../componentes/AvisoDePrevisao.vue'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
 import BlocosDoAcerto from '../componentes/BlocosDoAcerto.vue'
 import BotaoNovoGasto from '../componentes/BotaoNovoGasto.vue'
@@ -92,6 +93,8 @@ const cartao = 'rounded-2xl border border-borda bg-white'
     />
 
     <template v-else>
+      <AvisoDePrevisao v-if="dados.previsao" :mes="dados.mes" />
+
       <section :class="[cartao, 'destaque p-8']">
         <div class="flex flex-wrap items-start justify-between gap-6">
           <div>
@@ -107,7 +110,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
             <p class="frase my-3 font-titulo text-4xl font-bold tabular-nums">
               {{
                 !dados.saldo.quitado
-                  ? fraseDoSaldo(dados.saldo, eu, membros)
+                  ? fraseDoSaldo(dados.saldo, eu, membros, dados.previsao)
                   : dados.pagamentos.length
                     ? 'Acerto quitado'
                     : 'Nada a acertar'
@@ -127,14 +130,20 @@ const cartao = 'rounded-2xl border border-borda bg-white'
               <div
                 class="valor-do-acerto mt-2 flex justify-between gap-4 border-t border-borda pt-2 text-sm font-semibold"
               >
-                <dt>Acerto do mês</dt>
+                <dt>{{ dados.previsao ? 'Acerto previsto' : 'Acerto do mês' }}</dt>
                 <dd>{{ formatarCentavos(dados.acerto.valor) }}</dd>
               </div>
             </dl>
           </div>
         </div>
 
-        <div v-if="!dados.saldo.quitado" class="mt-6 border-t border-borda pt-4">
+        <p
+          v-if="dados.previsao"
+          class="sem-pagamento mt-6 border-t border-borda pt-4 text-sm text-texto-suave"
+        >
+          O pagamento poderá ser marcado quando {{ nomeDoMes(dados.mes) }} chegar.
+        </p>
+        <div v-else-if="!dados.saldo.quitado" class="mt-6 border-t border-borda pt-4">
           <div v-if="dados.podeMarcarComoPago" class="flex flex-wrap gap-4">
             <button type="button" :class="[botaoPrincipal, 'pagar-tudo']" @click="pagando = 'total'">
               <IconeMaterial nome="check_circle" class="!size-5" />
@@ -158,7 +167,9 @@ const cartao = 'rounded-2xl border border-borda bg-white'
 
       <section class="flex flex-col gap-4">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="text-xl font-semibold">Como chegamos nesse valor</h2>
+          <h2 class="text-xl font-semibold">
+            Como chegamos nesse valor{{ dados.previsao ? ' (previsão)' : '' }}
+          </h2>
           <p class="text-[13px] text-texto-suave">Clique em cada bloco para ver os itens</p>
         </div>
         <p
@@ -170,7 +181,10 @@ const cartao = 'rounded-2xl border border-borda bg-white'
         <BlocosDoAcerto v-else :key="dados.mes" :resumo="dados" :eu="eu" :membros="membros" />
       </section>
 
-      <section class="historico flex flex-col gap-4">
+      <section
+        v-if="!dados.previsao || dados.pagamentos.length"
+        class="historico flex flex-col gap-4"
+      >
         <h2 class="text-xl font-semibold">Pagamentos de {{ nomeDoMes(dados.mes) }}</h2>
         <p v-if="!dados.pagamentos.length" :class="[cartao, 'p-6 text-sm text-texto-suave']">
           Nenhum pagamento registrado neste mês.
@@ -213,7 +227,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
   </div>
 
   <JanelaDePagamento
-    v-if="pagando && dados && dados.saldo.de"
+    v-if="pagando && dados && !dados.previsao && dados.saldo.de"
     :mes="dados.mes"
     :falta="dados.saldo.falta"
     :parcial="pagando === 'parcial'"

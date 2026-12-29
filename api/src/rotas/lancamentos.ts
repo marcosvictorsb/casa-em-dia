@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Banco } from '../banco'
 import { gerarLancamentos } from '../geracao'
 import type { Lancamento, Papel, Prisma } from '../gerado/prisma/client'
+import { lancamentosDoMes } from '../lancamentos-do-mes'
 import { mesEmSaoPaulo } from '../mes'
 import { nomeDaForma } from '../opcoes'
 import { fixarPercentual, percentualDoMes } from '../percentual'
@@ -28,7 +29,12 @@ const corpo = z.object({
 
 const comPagador = { pagoPor: { select: { papel: true } } } satisfies Prisma.LancamentoInclude
 
-type ComPagador = Lancamento & { pagoPor: { papel: Papel } }
+type ComPagador = Omit<Lancamento, 'id' | 'casaId' | 'criadoEm'> & {
+  /** Texto nos previstos, que não existem no banco */
+  id: number | string
+  pagoPor: { papel: Papel }
+  previsto?: boolean
+}
 
 export function rotasDeLancamentos(
   banco: Banco,
@@ -42,16 +48,15 @@ export function rotasDeLancamentos(
     const mes = lerMes(req, res)
     if (!mes) return
     const usuario = res.locals.usuario as UsuarioLogado
-    await gerarLancamentos(banco, usuario.casaId, mesEmSaoPaulo(agora()))
+    const mesAtual = mesEmSaoPaulo(agora())
+    // Consultar um mês futuro não grava nada
+    if (mes <= mesAtual) await gerarLancamentos(banco, usuario.casaId, mesAtual)
     const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
-    const lancamentos = await banco.lancamento.findMany({
-      where: { AND: [{ mes }, await filtroDoUsuario(banco, usuario)] },
-      include: comPagador,
-      orderBy: [{ data: 'asc' }, { id: 'asc' }],
-    })
+    const lancamentos = await lancamentosDoMes(banco, usuario, mes, percentualDono, mesAtual)
     res.json({
       mes,
       percentualDono,
+      previsao: mes > mesAtual,
       lancamentos: lancamentos.map((lancamento) => paraResposta(lancamento, usuario)),
     })
   })
@@ -151,6 +156,7 @@ function paraResposta(lancamento: ComPagador, usuario: UsuarioLogado) {
     pagoPor: pessoaDoPapel(lancamento.pagoPor.papel),
     divisao: paraDivisao(lancamento),
     contaFixa: lancamento.contaFixaId !== null,
-    podeEditar: lancamento.pagoPorId === usuario.id,
+    previsto: lancamento.previsto ?? false,
+    podeEditar: !lancamento.previsto && lancamento.pagoPorId === usuario.id,
   }
 }

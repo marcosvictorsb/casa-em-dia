@@ -31,16 +31,18 @@ export function rotasDeResumo(
   const rotas = Router()
   const login = sessao.exigirLogin(banco)
 
-  const gerar = (usuario: UsuarioLogado) =>
-    gerarLancamentos(banco, usuario.casaId, mesEmSaoPaulo(agora()))
+  const gerar = (usuario: UsuarioLogado, mesAtual: string) =>
+    gerarLancamentos(banco, usuario.casaId, mesAtual)
 
   rotas.get('/resumo', login, async (req, res) => {
     const mes = lerMes(req, res)
     if (!mes) return
     const usuario = res.locals.usuario as UsuarioLogado
-    await gerar(usuario)
+    const mesAtual = mesEmSaoPaulo(agora())
+    // Consultar um mês futuro não grava nada
+    if (mes <= mesAtual) await gerar(usuario, mesAtual)
 
-    const { gastos, percentualDono, ...doAcerto } = await acertoDoMes(banco, usuario, mes)
+    const { gastos, percentualDono, ...doAcerto } = await acertoDoMes(banco, usuario, mes, mesAtual)
     const pessoa = pessoaDoPapel(usuario.papel)
     // Daqui para baixo, só dados do próprio usuário
     const renda = await banco.renda.findFirst({ where: { usuarioId: usuario.id, mes } })
@@ -87,11 +89,19 @@ export function rotasDeResumo(
       res.status(400).json({ erro: 'A data não pode ser futura', campos: ['data'] })
       return
     }
-    await gerar(usuario)
+    const mesAtual = mesEmSaoPaulo(agora())
+    if (dados.mes > mesAtual) {
+      res.status(409).json({
+        erro: 'Este mês ainda é uma previsão. Marque o pagamento quando o mês chegar',
+        campos: ['mes'],
+      })
+      return
+    }
+    await gerar(usuario, mesAtual)
 
     // Conferir e gravar com a casa travada, para não registrar em dobro
     const resultado = await naCasaTravada(banco, usuario.casaId, async (tx) => {
-      const { saldo, podeMarcarComoPago } = await acertoDoMes(tx, usuario, dados.mes)
+      const { saldo, podeMarcarComoPago } = await acertoDoMes(tx, usuario, dados.mes, mesAtual)
       if (saldo.quitado) return { status: 409, erro: 'Não há nada a pagar neste mês' }
       if (!podeMarcarComoPago) {
         return { status: 403, erro: 'Somente quem recebe pode marcar como pago' }

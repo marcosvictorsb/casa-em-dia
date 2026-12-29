@@ -22,6 +22,7 @@ const item = (
   divisao: { tipo: 'proporcional' },
   parteDono: valor - parteOutra,
   parteOutra,
+  previsto: false,
   ...extra,
 })
 
@@ -43,12 +44,14 @@ export const lancamentos: Lancamento[] = itens.map((i) => ({
   pagoPor: i.pagoPor,
   divisao: i.divisao,
   contaFixa: i.contaFixa,
+  previsto: i.previsto,
   podeEditar: true,
 }))
 
 export function resumo(extra: Partial<ResumoDoMes> = {}): ResumoDoMes {
   return {
     mes: '2026-12',
+    previsao: false,
     eu: 'dono',
     percentualDono: 7000,
     minhaParte: 136500,
@@ -80,8 +83,40 @@ export const base = (quem: typeof usuario = rafa, dados = resumo()) => ({
     ]),
   'GET /api/resumo?mes=2026-12': () => json(dados),
   'GET /api/lancamentos?mes=2026-12': () =>
-    json({ mes: '2026-12', percentualDono: 7000, lancamentos }),
+    json({ mes: '2026-12', percentualDono: 7000, previsao: false, lancamentos }),
 })
+
+/** Mês futuro: só o aluguel previsto, sem salário cadastrado. */
+export function previsao(quem: typeof usuario = rafa) {
+  const aluguel = { ...itens[0]!, id: 'previsto-1', data: '2027-01-05', previsto: true }
+  const previsto: Lancamento = {
+    ...lancamentos[0]!,
+    id: aluguel.id,
+    data: aluguel.data,
+    mes: '2027-01',
+    previsto: true,
+    podeEditar: false,
+  }
+  const acerto = { ...resumo().acerto, valor: 30000, itens: [aluguel] }
+  return {
+    ...base(quem),
+    'GET /api/resumo?mes=2027-01': () =>
+      json(
+        resumo({
+          mes: '2027-01',
+          previsao: true,
+          eu: quem.pessoa === 'dono' ? 'dono' : 'outra',
+          salario: null,
+          sobra: null,
+          acerto,
+          saldo: { de: 'outra', para: 'dono', falta: 30000, quitado: false },
+          podeMarcarComoPago: false,
+        }),
+      ),
+    'GET /api/lancamentos?mes=2027-01': () =>
+      json({ mes: '2027-01', percentualDono: 7000, previsao: true, lancamentos: [previsto] }),
+  }
+}
 
 /** Texto da tela com os espaços (inclusive o do "R$") normalizados. */
 export const limpo = (texto: string) => texto.replace(/\s+/g, ' ')

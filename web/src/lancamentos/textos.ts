@@ -180,19 +180,23 @@ export function fraseDoSaldo(
   saldo: { de: Pessoa | null; para: Pessoa | null; falta: number; quitado: boolean },
   eu: Pessoa,
   membros: Membro[],
+  previsao = false,
 ): string {
   if (saldo.quitado) return 'Nada a passar'
   const valor = formatarCentavos(saldo.falta)
   return saldo.de === eu
-    ? `Você passa ${valor} para ${nomeDe(membros, outraPessoa(eu))}`
-    : `${nomeDe(membros, outraPessoa(eu))} te passa ${valor}`
+    ? `Você ${previsao ? 'vai passar' : 'passa'} ${valor} para ${nomeDe(membros, outraPessoa(eu))}`
+    : `${nomeDe(membros, outraPessoa(eu))} ${previsao ? 'vai te passar' : 'te passa'} ${valor}`
 }
 
 /** De onde vem o saldo mostrado: o acerto do mês e o que já foi registrado. */
 export function explicacaoDoSaldo(
-  { mes, acerto, saldo, pagamentos }: ResumoDoMes,
+  { mes, previsao, acerto, saldo, pagamentos }: ResumoDoMes,
   membros: Membro[],
 ): string {
+  if (previsao) {
+    return `Previsão de ${nomeDoMes(mes)}, com o que já está lançado e as contas fixas previstas.`
+  }
   if (!saldo.quitado && saldo.de !== acerto.de) {
     return `Os pagamentos registrados passam do acerto de ${nomeDoMes(mes)}. A diferença precisa ser devolvida.`
   }

@@ -22,12 +22,15 @@ export function lancamentosVisiveis(
   }
 }
 
-/** A mesma regra para as contas fixas, que não têm mês: vale o percentual atual. */
+/**
+ * A mesma regra para as contas fixas, que não têm mês: no cadastro vale o
+ * percentual atual, e na previsão o do mês consultado.
+ */
 export function contasFixasVisiveis(
   usuario: UsuarioLogado,
-  percentualDonoAtual: number,
+  percentualDono: number,
 ): Prisma.ContaFixaWhereInput {
-  const tenhoParte = percentualDonoAtual !== percentualSemParte(usuario)
+  const tenhoParte = percentualDono !== percentualSemParte(usuario)
   return {
     casaId: usuario.casaId,
     OR: [

@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PagamentoDoAcerto, ResumoDoMes } from '../lancamentos/tipos'
 import { abrir, json, simularApi } from '../testes/montar'
-import { alex, base, limpo, rafa, resumo } from '../testes/resumo'
+import { alex, base, limpo, previsao, rafa, resumo } from '../testes/resumo'
 
 const pagamento = (extra: Partial<PagamentoDoAcerto> = {}): PagamentoDoAcerto => ({
   id: 7,
@@ -172,5 +172,21 @@ describe('PaginaAcerto', () => {
     expect(limpo(tela.findAll('details .total')[2]!.text())).toBe('+ R$ 350,00')
     expect(limpo(tela.get('.destaque dl').text())).toContain('Abatimento+ R$ 350,00')
     expect(tela.text()).not.toMatch(/-\s*-/)
+  })
+
+  it('em mês futuro, mostra a previsão sem permitir pagar', async () => {
+    simularApi(previsao())
+    const { tela } = await abrir('/acerto')
+    await tela.get('[aria-label="Próximo mês"]').trigger('click')
+    await flushPromises()
+    expect(tela.find('.aviso-previsao').exists()).toBe(true)
+    expect(limpo(tela.get('.frase').text())).toBe('Alex vai te passar R$ 300,00')
+    expect(limpo(tela.get('.valor-do-acerto').text())).toContain('Acerto previsto')
+    expect(tela.get('.destaque .selo-previsto').text()).toBe('Previsto')
+    expect(tela.get('details .selo-previsto').text()).toBe('Previsto')
+    expect(tela.find('.pagar-tudo').exists()).toBe(false)
+    expect(tela.find('.pagar-parte').exists()).toBe(false)
+    expect(tela.get('.sem-pagamento').text()).toContain('quando Janeiro de 2027 chegar')
+    expect(tela.find('.historico').exists()).toBe(false)
   })
 })

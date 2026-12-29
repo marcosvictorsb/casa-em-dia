@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { nomeDe, seloDaDivisao, textoDoAbatimento } from '../lancamentos/textos'
 import type { Membro, ResumoDoMes } from '../lancamentos/tipos'
 import IconeMaterial from './IconeMaterial.vue'
+import SeloPrevisto from './SeloPrevisto.vue'
 
 const props = defineProps<{ resumo: ResumoDoMes; eu: Pessoa; membros: Membro[] }>()
 
@@ -83,7 +84,10 @@ const blocos = computed(() => {
           </thead>
           <tbody class="divide-y divide-borda">
             <tr v-for="item in bloco.itens" :key="item.id">
-              <td class="py-2 break-words">{{ item.descricao }}</td>
+              <td class="py-2 break-words">
+                {{ item.descricao }}
+                <SeloPrevisto v-if="item.previsto" class="ml-2" />
+              </td>
               <td class="py-2 text-texto-suave">
                 {{ seloDaDivisao(item.divisao, eu, membros, resumo.percentualDono) }}
               </td>

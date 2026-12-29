@@ -2,7 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { abrir, json, simularApi } from '../testes/montar'
-import { alex, base, limpo, rafa, resumo } from '../testes/resumo'
+import { alex, base, limpo, previsao, rafa, resumo } from '../testes/resumo'
 
 describe('PaginaResumo', () => {
   beforeEach(() => {
@@ -79,17 +79,22 @@ describe('PaginaResumo', () => {
     )
   })
 
-  it('em mês futuro, avisa que as contas fixas não foram lançadas', async () => {
-    simularApi({
-      ...base(),
-      'GET /api/resumo?mes=2027-01': () => json(resumo({ mes: '2027-01' })),
-      'GET /api/lancamentos?mes=2027-01': () =>
-        json({ mes: '2027-01', percentualDono: 7000, lancamentos: [] }),
-    })
+  it('em mês futuro, mostra a previsão e pede o salário daquele mês', async () => {
+    simularApi(previsao())
     const { tela } = await abrir('/')
-    expect(tela.find('.mes-futuro').exists()).toBe(false)
+    expect(tela.find('.aviso-previsao').exists()).toBe(false)
     await tela.get('[aria-label="Próximo mês"]').trigger('click')
     await flushPromises()
-    expect(tela.get('.mes-futuro').text()).toContain('contas fixas de Janeiro de 2027 ainda não')
+    expect(tela.get('.aviso-previsao').text()).toContain('Janeiro de 2027 é uma previsão')
+    const acerto = limpo(tela.get('.acerto').text())
+    expect(acerto).toContain('Acerto previsto')
+    expect(acerto).toContain('Alex vai te passar R$ 300,00')
+    expect(acerto).not.toContain('Aguardando pagamento')
+    expect(tela.get('.minha-parte h2').text()).toContain('prevista')
+    expect(tela.get('.ultimos tbody .selo-previsto').text()).toBe('Previsto')
+    expect(limpo(tela.get('.sem-salario').text())).toContain(
+      'Cadastre o salário de Janeiro de 2027 para ver a sobra prevista',
+    )
+    expect(tela.get('.sem-salario').text()).toContain('o de outro mês não é repetido')
   })
 })

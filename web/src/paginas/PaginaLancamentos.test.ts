@@ -18,6 +18,7 @@ const gasto = (dados: Partial<Lancamento>): Lancamento => ({
   pagoPor: 'dono',
   divisao: { tipo: 'proporcional' },
   contaFixa: false,
+  previsto: false,
   podeEditar: true,
   ...dados,
 })
@@ -30,7 +31,7 @@ const itens = [
 ]
 
 const doMes = (lancamentos: Lancamento[], mes = '2026-12') => () =>
-  json({ mes, percentualDono: 7000, lancamentos })
+  json({ mes, percentualDono: 7000, previsao: mes > '2026-12', lancamentos })
 
 const base = (quem = usuario) => ({
   'GET /api/eu': () => json(quem),
@@ -332,5 +333,28 @@ describe('PaginaLancamentos', () => {
 
     expect(router.currentRoute.value.path).toBe('/lancamentos')
     expect(tela.get('aside [role="alert"]').text()).toContain('Não foi possível conectar')
+  })
+
+  it('em mês futuro, marca os previstos e não oferece editar nem excluir', async () => {
+    const previsto = gasto({
+      id: 'previsto-1',
+      mes: '2027-01',
+      data: '2027-01-05',
+      descricao: 'Aluguel',
+      contaFixa: true,
+      previsto: true,
+      podeEditar: false,
+    })
+    simularApi({ ...base(), 'GET /api/lancamentos?mes=2027-01': doMes([previsto], '2027-01') })
+    const { tela } = await abrir('/lancamentos')
+    await tela.get('[aria-label="Próximo mês"]').trigger('click')
+    await flushPromises()
+    expect(tela.get('.aviso-previsao').text()).toContain('os valores podem mudar')
+    const linha = linhas(tela)[0]!
+    expect(linha.get('.selo-previsto').text()).toBe('Previsto')
+    expect(linha.findAll('button')).toHaveLength(0)
+    expect(linha.text()).toContain('Disponível quando o mês chegar')
+    expect(linha.text()).not.toContain('Só quem pagou altera')
+    expect(tela.get('.resumo').text()).toContain('total previsto do mês')
   })
 })

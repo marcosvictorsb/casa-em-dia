@@ -6,28 +6,27 @@ import {
   type Pessoa,
 } from '@financeiro/dominio'
 import type { Prisma } from './gerado/prisma/client'
+import { lancamentosDoMes } from './lancamentos-do-mes'
 import { percentualDoMes } from './percentual'
 import { pessoaDoPapel } from './pessoa'
 import { paraDivisao } from './rotas/gasto'
 import type { UsuarioLogado } from './sessao'
-import { filtroDoUsuario } from './visibilidade'
 
 /**
  * Gastos do mês que a pessoa pode ver, o acerto entre as duas e o que já foi
- * pago. Entra no acerto só o gasto em que quem não pagou tem parte, e esses as
+ * pago. Mês futuro é previsão: inclui as contas fixas previstas e não pode ser
+ * marcado como pago. Entra no acerto só o gasto em que quem não pagou tem parte, e esses as
  * duas pessoas veem: por isso o resultado é igual para as duas.
  */
 export async function acertoDoMes(
   banco: Prisma.TransactionClient,
   usuario: UsuarioLogado,
   mes: string,
+  mesAtual: string,
 ) {
+  const previsao = mes > mesAtual
   const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
-  const lancamentos = await banco.lancamento.findMany({
-    where: { AND: [{ mes }, await filtroDoUsuario(banco, usuario)] },
-    include: { pagoPor: { select: { papel: true } } },
-    orderBy: [{ data: 'asc' }, { id: 'asc' }],
-  })
+  const lancamentos = await lancamentosDoMes(banco, usuario, mes, percentualDono, mesAtual)
   const gastos = lancamentos.map((lancamento) => ({
     id: lancamento.id,
     data: lancamento.data.toISOString().slice(0, 10),
@@ -37,6 +36,7 @@ export async function acertoDoMes(
     valor: lancamento.valorCentavos,
     pagoPor: pessoaDoPapel(lancamento.pagoPor.papel),
     divisao: paraDivisao(lancamento) as Divisao,
+    previsto: lancamento.previsto,
   }))
 
   const dosDois = gastos.filter((gasto) => {
@@ -61,11 +61,12 @@ export async function acertoDoMes(
 
   const saldo = saldoDoAcerto(acerto, pagamentos)
   return {
+    previsao,
     percentualDono,
     gastos,
     acerto,
     pagamentos,
     saldo,
-    podeMarcarComoPago: saldo.para === pessoaDoPapel(usuario.papel),
+    podeMarcarComoPago: !previsao && saldo.para === pessoaDoPapel(usuario.papel),
   }
 }

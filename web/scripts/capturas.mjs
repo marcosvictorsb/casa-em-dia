@@ -43,6 +43,7 @@ const gasto = (dia, descricao, categoria, formaPagamento, valor, tipo, extra = {
   pagoPor: 'dono',
   divisao: { tipo },
   contaFixa: false,
+  previsto: false,
   podeEditar: true,
   ...extra,
 })
@@ -85,7 +86,7 @@ const respostas = {
   '/api/eu': { nome: 'Rafa', email: 'rafa@exemplo.com.br', pessoa: 'dono' },
   '/api/pessoas': pessoas,
   '/api/opcoes': opcoes,
-  '/api/lancamentos': { mes: '2026-12', percentualDono: 7000, lancamentos },
+  '/api/lancamentos': { mes: '2026-12', percentualDono: 7000, previsao: false, lancamentos },
   '/api/contas-fixas': {
     mes: '2026-12',
     percentualDono: 7000,
@@ -152,8 +153,9 @@ try {
     const renda = salario === null ? [] : [{ id: 1, mes: '2026-12', valorCentavos: salario }]
     return {
       '/api/eu': { nome: pessoa.nome, email, pessoa: eu },
-      '/api/lancamentos': { mes: '2026-12', percentualDono: 7000, lancamentos },
+      '/api/lancamentos': { mes: '2026-12', percentualDono: 7000, previsao: false, lancamentos },
       '/api/resumo': {
+        previsao: false,
         mes: '2026-12',
         eu,
         percentualDono: 7000,
@@ -207,6 +209,37 @@ try {
     return pagina
   }
 
+  // Janeiro visto em dezembro: só as contas fixas do exemplo, todas previstas
+  function respostasDaPrevisao(eu) {
+    const doMes = respostasDoExemplo(eu, { salario: null })
+    const prever = (item) => ({
+      ...item,
+      id: `previsto-${item.id}`,
+      data: item.data.replace('2026-12', '2027-01'),
+      mes: '2027-01',
+      previsto: true,
+      podeEditar: false,
+    })
+    const lancamentos = doMes['/api/lancamentos'].lancamentos.filter((i) => i.contaFixa).map(prever)
+    const acerto = dominio.calcularAcerto(lancamentos, 7000)
+    const saldo = dominio.saldoDoAcerto(acerto, [])
+    return {
+      ...doMes,
+      '/api/lancamentos': { mes: '2027-01', percentualDono: 7000, previsao: true, lancamentos },
+      '/api/resumo': {
+        ...doMes['/api/resumo'],
+        mes: '2027-01',
+        previsao: true,
+        minhaParte: dominio.totalDasPartes(lancamentos, 7000)[eu],
+        reservas: [],
+        totalReservas: 0,
+        acerto,
+        saldo,
+        podeMarcarComoPago: false,
+      },
+    }
+  }
+
   const salvar = async (pagina, nome, opcoesDaCaptura = { fullPage: true }) => {
     await pagina.screenshot({ path: `${saida}${nome}.png`, ...opcoesDaCaptura })
     console.log(`${saida}${nome}.png`)
@@ -258,6 +291,19 @@ try {
       await pagina.click('.pagar-parte')
       await salvar(pagina, 'pagamento-parcial', {})
     }
+    await pagina.close()
+  }
+
+  for (const [nome, caminho] of [
+    ['resumo-previsao', '/'],
+    ['lancamentos-previsao', '/lancamentos'],
+    ['acerto-previsao', '/acerto'],
+  ]) {
+    const pagina = await abrir(caminho, { extras: respostasDaPrevisao('dono') })
+    // O mês aberto começa no atual: a seta leva ao seguinte, já respondido como previsão
+    await pagina.click('[aria-label="Próximo mês"]')
+    await pagina.waitForSelector('.aviso-previsao')
+    await salvar(pagina, nome)
     await pagina.close()
   }
 

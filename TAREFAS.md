@@ -17,6 +17,8 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: entrar, lançamentos, novo gasto e contas fixas seguem as imagens de `design/`, sem mudar o que já funciona.
 - [x] **6. Resumo e acerto** (`frontend`): telas, visão de cada pessoa e "marcar como pago".
   Pronto quando: o exemplo, lançado no app, mostra o mesmo resultado da tarefa 2.
+- [x] **6.1 Previsão de meses futuros** (`banco` e `frontend`): contas fixas aparecem como "Previsto", sem gravar.
+  Pronto quando: um mês futuro mostra as contas fixas e a previsão do acerto e da sobra, sem permitir editar ou pagar.
 
 ## Fase 2: Cartão
 - [ ] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.

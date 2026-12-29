@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { ResumoDoMes } from '../lancamentos/tipos'
 import IconeMaterial from './IconeMaterial.vue'
+import SeloPrevisto from './SeloPrevisto.vue'
 
 const props = defineProps<{ resumo: ResumoDoMes }>()
 
@@ -22,7 +23,10 @@ const situacao = computed(() => {
 </script>
 
 <template>
+  <!-- Em mês futuro não há o que aguardar nem quitar -->
+  <SeloPrevisto v-if="resumo.previsao" />
   <span
+    v-else
     class="situacao inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap"
     :class="situacao.cor"
   >

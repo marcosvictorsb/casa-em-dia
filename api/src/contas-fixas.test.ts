@@ -132,6 +132,8 @@ const limpar = async () => {
   await banco.contaFixaMes.deleteMany()
   await banco.contaFixa.deleteMany()
   await banco.percentual.deleteMany()
+  await banco.renda.deleteMany()
+  await banco.pagamentoAcerto.deleteMany()
 }
 
 beforeEach(async () => {
@@ -174,7 +176,10 @@ describe.each([
       minhaParte: minha,
     })
 
-    expect(await lancamentos(ela, '2026-08')).toEqual([])
+    expect(await lancamentos(ela, '2026-08')).toMatchObject([{ previsto: true }])
+    // O mês futuro não gera nada: a geração vem ao consultar até o atual
+    expect(await gerados()).toEqual([])
+    await contas(ela)
     expect(await gerados()).toEqual(['2026-05', '2026-06', '2026-07'])
     expect(await lancamentos(ela, '2026-05')).toEqual([
       {
@@ -188,6 +193,7 @@ describe.each([
         pagoPor: eu,
         divisao: { tipo: 'proporcional' },
         contaFixa: true,
+        previsto: false,
         podeEditar: false,
       },
     ])
@@ -386,6 +392,174 @@ describe.each([
     const semParte = await como(eu, 'post', '/api/contas-fixas').send(conta({ pagoPor: ela }))
     expect(semParte.status).toBe(400)
     expect((await contas(eu)).contas).toEqual([])
+  })
+})
+
+describe.each([
+  ['dono', 'outra'],
+  ['outra', 'dono'],
+] as const)('previsão de meses futuros: %s', (eu, ela) => {
+  const FUTURO = '2026-09'
+  const minha = eu === 'dono' ? 70000 : 30000
+
+  const doMes = async (quem: Eu, mes = FUTURO) =>
+    (await como(quem, 'get', `/api/lancamentos?mes=${mes}`)).body
+  const resumo = async (quem: Eu, mes = FUTURO) => {
+    const resposta = await como(quem, 'get', `/api/resumo?mes=${mes}`)
+    expect(resposta.status).toBe(200)
+    return resposta.body
+  }
+  const gravado = async () => ({
+    contas: await banco.contaFixa.findMany({ orderBy: { id: 'asc' } }),
+    lancamentos: await banco.lancamento.findMany({ orderBy: { id: 'asc' } }),
+    meses: await banco.contaFixaMes.findMany({ orderBy: [{ contaFixaId: 'asc' }, { mes: 'asc' }] }),
+    percentuais: await banco.percentual.findMany({ orderBy: { mes: 'asc' } }),
+    pagamentos: await banco.pagamentoAcerto.findMany(),
+  })
+  const pagar = (quem: Eu, mes: string) =>
+    como(quem, 'post', '/api/acerto/pagamentos').send({ mes, valor: 1, faltaVista: 1 })
+
+  it('mostra a conta como prevista, sem permitir alterar', async () => {
+    const { id } = await criar(eu, { mesInicio: FUTURO })
+    for (const quem of [eu, ela]) {
+      expect(await doMes(quem)).toEqual({
+        mes: FUTURO,
+        percentualDono: 7000,
+        previsao: true,
+        lancamentos: [
+          {
+            id: `previsto-${id}`,
+            data: '2026-09-10',
+            mes: FUTURO,
+            descricao: 'Aluguel',
+            categoria: 'Moradia',
+            formaPagamento: 'pix',
+            valor: 100000,
+            pagoPor: eu,
+            divisao: { tipo: 'proporcional' },
+            contaFixa: true,
+            previsto: true,
+            podeEditar: false,
+          },
+        ],
+      })
+      expect((await como(quem, 'delete', `/api/lancamentos/previsto-${id}`)).status).toBe(404)
+      const edicao = await como(quem, 'put', `/api/lancamentos/previsto-${id}`).send({})
+      expect(edicao.status).toBe(404)
+    }
+    // Antes do mês de início, nada
+    expect((await doMes(eu, '2026-08')).lancamentos).toEqual([])
+  })
+
+  it('consultar não grava nada', async () => {
+    // Conta com meses já vencidos e ainda não gerados
+    await criar(eu)
+    await criar(ela, { mesInicio: FUTURO })
+    const antes = await gravado()
+    for (const quem of [eu, ela]) {
+      for (const mes of ['2026-08', FUTURO, '2028-02']) {
+        await doMes(quem, mes)
+        await resumo(quem, mes)
+        expect((await pagar(quem, mes)).status).toBe(409)
+      }
+    }
+    expect(await gravado()).toEqual(antes)
+  })
+
+  it('soma os previstos e os gastos reais no resumo, sem permitir pagar', async () => {
+    await criar(eu)
+    const real = await como(ela, 'post', '/api/lancamentos').send({
+      ...conta({ pagoPor: ela, descricao: 'Mercado', valor: 10000 }),
+      data: '2026-09-05',
+    })
+    expect(real.status).toBe(201)
+    await como(eu, 'put', `/api/rendas/${FUTURO}`).send({ valorCentavos: 400000 })
+
+    const parteNoMercado = eu === 'dono' ? 7000 : 3000
+    const meu = await resumo(eu)
+    expect(meu).toMatchObject({
+      previsao: true,
+      podeMarcarComoPago: false,
+      minhaParte: minha + parteNoMercado,
+      sobra: 400000 - minha - parteNoMercado,
+    })
+    const dela = await resumo(ela)
+    expect(dela).toMatchObject({ previsao: true, podeMarcarComoPago: false, sobra: null })
+    expect(dela.acerto).toEqual(meu.acerto)
+    // O que ela deve do aluguel menos o que eu devo do mercado
+    expect(meu.acerto).toMatchObject({
+      de: ela,
+      para: eu,
+      valor: 100000 - minha - parteNoMercado,
+      itens: [
+        { descricao: 'Mercado', previsto: false },
+        { descricao: 'Aluguel', previsto: true },
+      ],
+    })
+
+    const recusado = await pagar(eu, FUTURO)
+    expect(recusado.status).toBe(409)
+    expect(recusado.body.erro).toMatch(/previsão/)
+    expect(await resumo(eu, '2026-07')).toMatchObject({ previsao: false })
+  })
+
+  it('não mostra a conta privada da outra pessoa', async () => {
+    const parte = (quem: Eu) => ({
+      tipo: 'personalizado',
+      parteDono: quem === 'dono' ? 12345 : 0,
+      parteOutra: quem === 'outra' ? 12345 : 0,
+    })
+    await criar(ela, { descricao: 'Segredo', valor: 12345, divisao: soDe(ela) })
+    await criar(ela, { descricao: 'Segredo', valor: 12345, divisao: parte(ela) })
+
+    expect((await doMes(eu)).lancamentos).toEqual([])
+    const meu = await resumo(eu)
+    expect(meu).toMatchObject({ minhaParte: 0, acerto: { valor: 0, itens: [] } })
+    expect(JSON.stringify(meu)).not.toMatch(/Segredo|12345/)
+    expect((await doMes(ela)).lancamentos).toHaveLength(2)
+    expect(await resumo(ela)).toMatchObject({ minhaParte: 24690 })
+  })
+
+  it('usa o percentual herdado e esconde o proporcional de quem fica com 0%', async () => {
+    await criar(ela)
+    await banco.percentual.create({
+      data: { casaId: await casaId(), mes: '2026-08', percentualDono: eu === 'dono' ? 0 : 10000 },
+    })
+    expect((await doMes(eu)).lancamentos).toEqual([])
+    expect((await doMes(ela)).lancamentos).toHaveLength(1)
+    expect(await resumo(ela)).toMatchObject({ minhaParte: 100000 })
+    // O mês anterior à mudança continua como estava
+    expect((await doMes(eu, '2026-07')).lancamentos).toHaveLength(1)
+  })
+
+  it('limita o dia ao fim do mês', async () => {
+    await criar(eu, { diaVencimento: 31 })
+    expect((await doMes(ela, '2027-02')).lancamentos).toMatchObject([{ data: '2027-02-28' }])
+  })
+
+  it('não prevê conta desativada nem mês já registrado', async () => {
+    const { id } = await criar(eu)
+    const desativada = await criar(eu, { descricao: 'Luz' })
+    await ativar(eu, desativada.id, false)
+    await banco.contaFixaMes.create({
+      data: { casaId: await casaId(), contaFixaId: id, mes: FUTURO },
+    })
+    expect((await doMes(ela)).lancamentos).toEqual([])
+    expect((await doMes(ela, '2026-10')).lancamentos).toMatchObject([{ id: `previsto-${id}` }])
+  })
+
+  it('quando o mês chega, gera o lançamento uma vez só', async () => {
+    await criar(eu, { mesInicio: FUTURO })
+    await resumo(ela)
+    hojeE('2026-09-01')
+    for (const quem of [eu, ela]) {
+      expect(await doMes(quem)).toMatchObject({
+        previsao: false,
+        lancamentos: [{ id: expect.any(Number), previsto: false }],
+      })
+      expect(await resumo(quem)).toMatchObject({ previsao: false })
+    }
+    expect(await gerados()).toEqual([FUTURO])
   })
 })
 
