@@ -4,6 +4,7 @@ coverage/
 *.tsbuildinfo
 .[eE][nN][vV]*
 !.env.example
+!.env.producao.example
 *.[cC][sS][vV]
 *.[oO][fF][xX]
 .claude/settings.local.json
@@ -11,3 +12,5 @@ privado/
 api/src/gerado/
 *.zip
 web/capturas/
+backups/
+*.sql.gz

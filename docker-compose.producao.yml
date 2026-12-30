@@ -1,0 +1,80 @@
+# Produção, separada do desenvolvimento: projeto e volume próprios.
+# Sempre com --env-file .env.producao (veja PUBLICACAO.md).
+name: casa-em-dia-producao
+
+x-banco: &banco
+  # A rede do banco é interna, sem TLS
+  DATABASE_URL: mysql://financeiro:${PROD_MYSQL_PASSWORD:?use --env-file .env.producao}@mysql:3306/financeiro?allowPublicKeyRetrieval=true
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PROD_MYSQL_ROOT_PASSWORD:?use --env-file .env.producao}
+      MYSQL_DATABASE: financeiro
+      MYSQL_USER: financeiro
+      MYSQL_PASSWORD: ${PROD_MYSQL_PASSWORD:?use --env-file .env.producao}
+    volumes:
+      - mysql_producao:/var/lib/mysql
+    networks: [interna]
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -e "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  # Roda a cada subida e termina; a API só sobe se der certo
+  migrar:
+    build: { context: ., target: ferramentas }
+    command: ['/app/node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment: *banco
+    depends_on:
+      mysql: { condition: service_healthy }
+    networks: [interna]
+
+  # Uso único, por scripts/criar-usuarios-producao.sh
+  criar-usuarios:
+    profiles: [ferramentas]
+    build: { context: ., target: ferramentas }
+    command: ['/app/node_modules/.bin/tsx', 'src/criar-usuarios.ts']
+    environment: *banco
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    networks: [interna]
+
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    environment:
+      <<: *banco
+      JWT_SECRET: ${PROD_JWT_SECRET:?use --env-file .env.producao}
+      APP_ORIGIN: ${PROD_APP_ORIGIN:?use --env-file .env.producao}
+      TRUST_PROXY: ${PROD_TRUST_PROXY:-}
+      # Dentro do container. Fora dele, só 127.0.0.1 (abaixo).
+      API_HOST: 0.0.0.0
+      API_PORT: 3333
+    ports:
+      - '127.0.0.1:${PROD_PORTA:-8080}:3333'
+    depends_on:
+      mysql: { condition: service_healthy }
+      migrar: { condition: service_completed_successfully }
+    networks: [interna, externa]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 2s
+
+networks:
+  interna:
+    internal: true
+  externa:
+
+volumes:
+  mysql_producao:

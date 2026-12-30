@@ -84,6 +84,12 @@ export async function colunasDoGasto(
     categoria: dados.categoria,
     formaPagamento: FORMAS_PAGAMENTO[dados.formaPagamento],
     valorCentavos: dados.valor,
+    ...colunasDaDivisao(divisao),
+  }
+}
+
+export function colunasDaDivisao(divisao: Divisao) {
+  return {
     divisao: TIPOS[divisao.tipo],
     parteDonoCentavos: divisao.tipo === 'personalizado' ? divisao.parteDono : null,
     parteOutraCentavos: divisao.tipo === 'personalizado' ? divisao.parteOutra : null,

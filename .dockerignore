@@ -1,0 +1,27 @@
+# Só entra no build o que está liberado aqui
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!api
+!dominio
+!web
+
+# Nunca, em nenhuma pasta (.env, privado/, .claude, .git, zips, CSVs, backups)
+**/.env*
+**/privado
+**/.claude
+**/.git
+**/*.zip
+**/*.[cC][sS][vV]
+**/*.[oO][fF][xX]
+**/*.sql.gz
+**/backups
+
+# Gerados
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+api/src/gerado
+web/capturas

@@ -198,8 +198,11 @@ try {
         return rota.abort()
       }
       if (!url.pathname.startsWith('/api/')) return rota.continue()
-      // Única gravação simulada, para capturar o aviso de sucesso
+      // Gravações simuladas: a troca de senha e a importação da fatura
       if (url.pathname === '/api/senha') return rota.fulfill({ status: 204 })
+      if (url.pathname.startsWith('/api/importacoes')) {
+        return rota.fulfill({ json: extras[url.pathname] })
+      }
       const corpo = extras[url.pathname] ?? respostas[url.pathname]
       if (!corpo || rota.request().method() !== 'GET' || (!logado && url.pathname === '/api/eu')) {
         return rota.fulfill({ status: 401, json: { erro: 'Faça login para continuar' } })
@@ -319,6 +322,47 @@ try {
     await salvar(pagina, nome)
     await pagina.close()
   }
+
+  // Fatura fictícia, lida pelas regras do app
+  const csv = [
+    'Data,Lançamento,Categoria,Tipo,Valor',
+    '"27/12/2026","SUPERMERCADO FICTICIO","SUPERMERCADO","Compra à vista","R$ 400,00"',
+    '"25/12/2026","YOUTUBE PREMIUM","SERVICOS","Compra à vista","R$ 41,90"',
+    '"25/12/2026","LOJA DE ELETRODOMESTICOS FICTICIA","COMPRAS","Parcela 4/10","R$ 200,00"',
+    '"22/12/2026","ESTORNO LOJA FICTICIA","COMPRAS","Compra à vista","-R$ 30,00"',
+    '"20/12/2026","PAGAMENTO ON LINE","OUTROS","Compra à vista","-R$ 900,00"',
+    '"18/12/2026","FARMACIA FICTICIA","SAUDE","Compra à vista","R$ 40,00"',
+  ].join('\n')
+  const importacao = {
+    '/api/importacoes/previa': {
+      mes: '2026-12',
+      percentualDono: 7000,
+      ignorados: 0,
+      itens: dominio.lerFaturaInter(csv).map((item, i) => ({
+        ...item,
+        divisao: { tipo: i === 0 ? 'proporcional' : 'soDono' },
+        jaImportado: item.descricao === 'FARMACIA FICTICIA',
+      })),
+    },
+    '/api/importacoes': { mes: '2026-12', importados: 3, jaImportados: 0 },
+  }
+  const fatura = await abrir('/importar-fatura', { extras: importacao })
+  await fatura.setInputFiles('input[type="file"]', {
+    name: 'fatura-ficticia.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv),
+  })
+  await salvar(fatura, 'importar-fatura-envio')
+  await fatura.getByRole('button', { name: 'Continuar para revisão' }).click()
+  await fatura.waitForSelector('tbody tr')
+  // A linha inteira do YouTube sai da importação, como o aviso pede
+  await fatura.getByLabel('Importar YOUTUBE PREMIUM').uncheck()
+  await fatura.getByLabel('Selecionar SUPERMERCADO FICTICIO').check()
+  await salvar(fatura, 'importar-fatura-revisao', {})
+  await salvar(fatura, 'importar-fatura-revisao-inteira')
+  await fatura.click('.confirmar')
+  await fatura.waitForSelector('.resultado')
+  await salvar(fatura, 'importar-fatura-resultado')
 
   if (problemas.length) {
     console.error(problemas.join('\n'))

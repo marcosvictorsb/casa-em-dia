@@ -2,6 +2,17 @@
 
 Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
+## Fila de execução
+1. 6.3 Preparar a publicação (em andamento)
+2. 7 Importar CSV do Inter (em andamento)
+3. 8 Parcelas futuras
+4. 9 Vincular a fatura às contas fixas
+5. 10.1 Avisos de vencimento
+6. 10.2 Limite por categoria
+7. 10.3 Gráficos
+8. 11 Sobra prevista com o último salário informado
+9. 12 Publicar (depende de escolher a hospedagem)
+
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
   Pronto quando: o app abre no navegador e os testes rodam.
@@ -31,4 +42,11 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Fase pronta quando: a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 da outra pessoa.
 
 ## Fase 3: Acompanhamento
-- [ ] 10. Gráficos, limite por categoria e avisos de vencimento (a detalhar).
+Detalhes em `TAREFA_10.md`.
+- [ ] **10.1 Avisos de vencimento**, com "Marcar como paga".
+- [ ] **10.2 Limite por categoria**, sobre a minha parte.
+- [ ] **10.3 Gráficos**, na tela Acompanhamento.
+
+## Ajustes e publicação
+- [ ] **11. Sobra prevista com o último salário informado**, com aviso na tela.
+- [ ] **12. Publicar o app.** Falta decidir: computador com Tailscale ou VPS (ver `HOSPEDAGEM.md`).

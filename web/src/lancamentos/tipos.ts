@@ -1,4 +1,4 @@
-import type { Divisao, Pessoa } from '@financeiro/dominio'
+import type { Divisao, DivisaoSugerida, ItemDaFatura, Pessoa } from '@financeiro/dominio'
 
 export type FormaPagamento = 'cartao' | 'pix' | 'debito' | 'dinheiro' | 'descontoEmFolha'
 
@@ -131,4 +131,32 @@ export interface ResumoDoMes {
   pagamentos: PagamentoDoAcerto[]
   saldo: Transferencia & { falta: number; quitado: boolean }
   podeMarcarComoPago: boolean
+}
+
+export interface ItemDaPrevia extends Omit<ItemDaFatura, 'chave'> {
+  chave: string
+  divisao: DivisaoSugerida
+  /** Já veio em uma importação anterior: não entra de novo. */
+  jaImportado: boolean
+}
+
+export interface PreviaDaFatura {
+  mes: string
+  percentualDono: number
+  /** Itens de valor zero, que ficam de fora. */
+  ignorados: number
+  itens: ItemDaPrevia[]
+}
+
+/** Item na tela de revisão, com o que a pessoa escolheu. */
+export interface ItemEmRevisao extends ItemDaPrevia {
+  incluir: boolean
+  /** Marcado para receber uma ação em massa. */
+  selecionado: boolean
+}
+
+export interface ResultadoDaImportacao {
+  mes: string
+  importados: number
+  jaImportados: number
 }

@@ -5,6 +5,7 @@ const esquema = z.object({
   JWT_SECRET: z.string().min(32),
   APP_ORIGIN: z.string().min(1).optional(),
   TRUST_PROXY: z.string().optional(),
+  API_HOST: z.string().trim().optional(),
   API_PORT: z.coerce.number().int().positive().default(3333),
   NODE_ENV: z.string().optional(),
 })
@@ -17,7 +18,7 @@ export function lerConfig(ambiente: NodeJS.ProcessEnv) {
     throw new Error(`Variáveis ausentes ou inválidas no .env: ${nomes.join(', ')}`)
   }
 
-  const { DATABASE_URL, JWT_SECRET, APP_ORIGIN, TRUST_PROXY, API_PORT, NODE_ENV } = lido.data
+  const { DATABASE_URL, JWT_SECRET, APP_ORIGIN, TRUST_PROXY, API_HOST, API_PORT, NODE_ENV } = lido.data
   const producao = NODE_ENV === 'production'
   if (producao && !APP_ORIGIN) throw new Error('Defina APP_ORIGIN no .env')
 
@@ -40,6 +41,8 @@ export function lerConfig(ambiente: NodeJS.ProcessEnv) {
     origens,
     proxy,
     porta: API_PORT,
+    // Só a própria máquina. No container, 0.0.0.0, com a porta publicada em 127.0.0.1
+    endereco: API_HOST || '127.0.0.1',
     producao,
   }
 }

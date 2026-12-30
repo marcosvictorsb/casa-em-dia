@@ -357,4 +357,15 @@ describe('PaginaLancamentos', () => {
     expect(linha.text()).not.toContain('Só quem pagou altera')
     expect(tela.get('.resumo').text()).toContain('total previsto do mês')
   })
+
+  it('em mês futuro, deixa editar e excluir o que foi importado da fatura', async () => {
+    const importado = gasto({ id: 7, mes: '2027-01', formaPagamento: 'cartao' })
+    simularApi({ ...base(), 'GET /api/lancamentos?mes=2027-01': doMes([importado], '2027-01') })
+    const { tela } = await abrir('/lancamentos')
+    await tela.get('[aria-label="Próximo mês"]').trigger('click')
+    await flushPromises()
+    expect(linhas(tela)[0]!.findAll('button')).toHaveLength(2)
+    await tela.get('[aria-label="Editar Mercado fictício"]').trigger('click')
+    expect(tela.find('dialog form').exists()).toBe(true)
+  })
 })

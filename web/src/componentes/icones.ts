@@ -41,6 +41,8 @@ import swap_horiz from '@material-symbols/svg-400/outlined/swap_horiz.svg?raw'
 import settings from '@material-symbols/svg-400/outlined/settings.svg?raw'
 import schedule from '@material-symbols/svg-400/outlined/schedule.svg?raw'
 import info from '@material-symbols/svg-400/outlined/info.svg?raw'
+import upload_file from '@material-symbols/svg-400/outlined/upload_file.svg?raw'
+import arrow_back from '@material-symbols/svg-400/outlined/arrow_back.svg?raw'
 
 const desenho = (svg: string) => / d="([^"]+)"/.exec(svg)![1]!
 
@@ -87,6 +89,8 @@ const arquivos = {
   settings,
   schedule,
   info,
+  upload_file,
+  arrow_back,
 }
 
 export type NomeDoIcone = keyof typeof arquivos

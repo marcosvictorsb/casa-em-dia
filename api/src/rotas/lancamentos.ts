@@ -29,7 +29,17 @@ const corpo = z.object({
 
 const comPagador = { pagoPor: { select: { papel: true } } } satisfies Prisma.LancamentoInclude
 
-type ComPagador = Omit<Lancamento, 'id' | 'casaId' | 'criadoEm'> & {
+// Colunas que a resposta não usa e que os previstos não têm
+type SoDoBanco =
+  | 'id'
+  | 'casaId'
+  | 'criadoEm'
+  | 'importadoPorId'
+  | 'chaveImportacao'
+  | 'parcelaNumero'
+  | 'parcelaTotal'
+
+type ComPagador = Omit<Lancamento, SoDoBanco> & {
   /** Texto nos previstos, que não existem no banco */
   id: number | string
   pagoPor: { papel: Papel }

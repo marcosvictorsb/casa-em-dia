@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import type { Banco } from './banco'
 import { exigirOrigem } from './origem'
 import { rotasDeContasFixas } from './rotas/contas-fixas'
+import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeLeitura } from './rotas/leitura'
 import { rotasDeLogin } from './rotas/login'
@@ -10,25 +11,33 @@ import { rotasDePercentual } from './rotas/percentual'
 import { rotasPrivadas } from './rotas/privados'
 import { rotasDeResumo } from './rotas/resumo'
 import { criarSessao } from './sessao'
+import { cabecalhosDeSeguranca, servirTelas } from './web'
 
 export interface Dependencias {
   banco: Banco
   segredoJwt: string
   origens: string[]
   producao: boolean
+  /** Pasta das telas compiladas. Só em produção; no desenvolvimento o Vite as serve. */
+  pastaWeb?: string
   /** Relógio que define o mês atual. Os testes passam uma data fixa. */
   agora?: () => Date
 }
 
 export function criarApp(dependencias: Dependencias) {
-  const { banco, segredoJwt, origens, producao, agora = () => new Date() } = dependencias
+  const { banco, segredoJwt, origens, producao, pastaWeb, agora = () => new Date() } =
+    dependencias
   const app = express()
   app.disable('x-powered-by')
+  if (producao) app.use(cabecalhosDeSeguranca)
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store')
     next()
   })
   app.use(exigirOrigem(origens))
+  const sessao = criarSessao(segredoJwt, producao)
+  // Antes do limite geral: a fatura é maior que os outros pedidos
+  app.use('/api', rotasDeImportacao(banco, sessao))
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 
@@ -36,7 +45,6 @@ export function criarApp(dependencias: Dependencias) {
     res.json({ status: 'ok' })
   })
 
-  const sessao = criarSessao(segredoJwt, producao)
   app.use('/api', rotasDeLogin(banco, sessao, producao))
   app.use('/api', rotasDeLeitura(banco, sessao))
   app.use('/api', rotasDeLancamentos(banco, sessao, agora))
@@ -44,6 +52,7 @@ export function criarApp(dependencias: Dependencias) {
   app.use('/api', rotasPrivadas(banco, sessao))
   app.use('/api', rotasDePercentual(banco, sessao, agora))
   app.use('/api', rotasDeResumo(banco, sessao, agora))
+  if (pastaWeb) app.use(servirTelas(pastaWeb))
 
   app.use(tratarErro)
   return app

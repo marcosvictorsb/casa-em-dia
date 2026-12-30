@@ -3,6 +3,7 @@ import PaginaAcerto from './paginas/PaginaAcerto.vue'
 import PaginaConfiguracoes from './paginas/PaginaConfiguracoes.vue'
 import PaginaContasFixas from './paginas/PaginaContasFixas.vue'
 import PaginaEntrar from './paginas/PaginaEntrar.vue'
+import PaginaImportarFatura from './paginas/PaginaImportarFatura.vue'
 import PaginaLancamentos from './paginas/PaginaLancamentos.vue'
 import PaginaResumo from './paginas/PaginaResumo.vue'
 import { useSessao } from './stores/sessao'
@@ -13,6 +14,7 @@ export function criarRouter(historico: RouterHistory) {
     routes: [
       { path: '/', component: PaginaResumo },
       { path: '/lancamentos', component: PaginaLancamentos },
+      { path: '/importar-fatura', component: PaginaImportarFatura },
       { path: '/acerto', component: PaginaAcerto },
       { path: '/configuracoes', component: PaginaConfiguracoes },
       { path: '/contas-fixas', component: PaginaContasFixas },
