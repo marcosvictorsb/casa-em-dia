@@ -208,6 +208,19 @@ describe.each([
     })
   })
 
+  it('permite importar de novo o que foi excluído em lote', async () => {
+    const { itens } = await previa(eu)
+    await confirmar(eu, todos(itens))
+    const ids = (await listar(eu)).slice(0, 2).map(({ id }) => id)
+    const exclusao = await enviar(eu, '/api/lancamentos/excluir', { ids })
+    expect(exclusao.body).toEqual({ excluidos: 2 })
+    expect((await previa(eu)).itens.filter((item) => !item.jaImportado)).toHaveLength(2)
+    expect((await confirmar(eu, todos(itens))).body).toMatchObject({
+      importados: 2,
+      jaImportados: 2,
+    })
+  })
+
   it('continua reconhecendo o item depois de o pagador ser trocado', async () => {
     const { itens } = await previa(eu)
     await confirmar(eu, todos([itens[0]!], { divisao: { tipo: 'meio' } }))

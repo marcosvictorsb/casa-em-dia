@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express'
 import { z } from 'zod'
 import type { Banco } from '../banco'
+import { repetirEmDeadlock } from '../deadlock'
 import { gerarLancamentos } from '../geracao'
 import type { Lancamento, Papel, Prisma } from '../gerado/prisma/client'
 import { lancamentosDoMes } from '../lancamentos-do-mes'
@@ -15,6 +16,7 @@ import {
   colunasDoGasto,
   idEditavel,
   lerCorpo,
+  MAXIMO,
   paraDivisao,
   recusar,
 } from './gasto'
@@ -25,6 +27,16 @@ const corpo = z.object({
   data: z.iso.date().regex(/^20/),
   mes: mesDeReferencia.optional(),
   ...camposDoGasto,
+})
+
+const MAXIMO_EM_LOTE = 2000
+
+const corpoDaExclusao = z.object({
+  ids: z
+    .array(z.int().positive().max(MAXIMO))
+    .min(1)
+    .transform((ids) => [...new Set(ids)])
+    .refine((ids) => ids.length <= MAXIMO_EM_LOTE),
 })
 
 const comPagador = { pagoPor: { select: { papel: true } } } satisfies Prisma.LancamentoInclude
@@ -82,6 +94,20 @@ export function rotasDeLancamentos(
     res.status(201).json(paraResposta(criado, usuario))
   })
 
+  // Exclui vários de uma vez: ou todos, ou nenhum
+  rotas.post('/lancamentos/excluir', login, async (req, res) => {
+    const usuario = res.locals.usuario as UsuarioLogado
+    const dados = lerCorpo(corpoDaExclusao, req.body, 'Confira os lançamentos escolhidos', res)
+    if (!dados) return
+    try {
+      res.json({ excluidos: await excluirEmLote(banco, usuario, dados.ids) })
+    } catch (erro) {
+      if (erro === NAO_VISIVEL) return naoEncontrado(res)
+      if (erro === DE_OUTRA_PESSOA) return void res.status(403).json({ erro: SO_QUEM_PAGOU })
+      throw erro
+    }
+  })
+
   // Substitui o lançamento inteiro
   rotas.put('/lancamentos/:id', login, async (req, res) => {
     const usuario = res.locals.usuario as UsuarioLogado
@@ -113,6 +139,33 @@ export function rotasDeLancamentos(
   return rotas
 }
 
+const SO_QUEM_PAGOU = 'Somente quem pagou pode editar ou excluir'
+// Lançados dentro da transação, para desfazer tudo
+const NAO_VISIVEL = new Error('Lançamento não visível')
+const DE_OUTRA_PESSOA = new Error('Lançamento pago por outra pessoa')
+
+function excluirEmLote(banco: Banco, usuario: UsuarioLogado, ids: number[]) {
+  return repetirEmDeadlock(() =>
+    banco.$transaction(
+      async (tx) => {
+        const visiveis = await tx.lancamento.findMany({
+          where: { AND: [{ id: { in: ids } }, await filtroDoUsuario(tx, usuario)] },
+          select: { pagoPorId: true },
+        })
+        if (visiveis.length !== ids.length) throw NAO_VISIVEL
+        if (visiveis.some(({ pagoPorId }) => pagoPorId !== usuario.id)) throw DE_OUTRA_PESSOA
+        const { count } = await tx.lancamento.deleteMany({
+          where: { id: { in: ids }, casaId: usuario.casaId, pagoPorId: usuario.id },
+        })
+        // Outro pedido excluiu ou trocou o pagador depois da conferência
+        if (count !== ids.length) throw NAO_VISIVEL
+        return count
+      },
+      { isolationLevel: 'ReadCommitted', maxWait: 10_000 },
+    ),
+  )
+}
+
 function naoEncontrado(res: Response) {
   res.status(404).json({ erro: 'Lançamento não encontrado' })
 }
@@ -128,7 +181,7 @@ function lancamentoEditavel(banco: Banco, usuario: UsuarioLogado, id: unknown, r
       }),
     {
       naoEncontrado: 'Lançamento não encontrado',
-      proibido: 'Somente quem pagou pode editar ou excluir',
+      proibido: SO_QUEM_PAGOU,
     },
     res,
   )

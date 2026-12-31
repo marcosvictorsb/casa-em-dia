@@ -51,7 +51,7 @@ const base = (quem = usuario) => ({
 type Tela = Awaited<ReturnType<typeof abrir>>['tela']
 
 const linhas = (tela: Tela) => tela.findAll('tbody tr')
-const descricoes = (tela: Tela) => linhas(tela).map((tr) => tr.get('td:nth-child(2) span').text())
+const descricoes = (tela: Tela) => linhas(tela).map((tr) => tr.get('.descricao').text())
 const botao = (tela: Tela, texto: string) =>
   tela.findAll('button').find((b) => b.text() === texto)!
 
@@ -367,5 +367,136 @@ describe('PaginaLancamentos', () => {
     expect(linhas(tela)[0]!.findAll('button')).toHaveLength(2)
     await tela.get('[aria-label="Editar Mercado fictício"]').trigger('click')
     expect(tela.find('dialog form').exists()).toBe(true)
+  })
+
+  describe('exclusão em lote', () => {
+    const lote = [
+      gasto({ id: 1, valor: 10010 }),
+      gasto({ id: 2, descricao: 'Aluguel', valor: 20020, contaFixa: true }),
+      gasto({ id: 3, descricao: 'Luz', pagoPor: 'outra', podeEditar: false }),
+      gasto({ id: 'previsto-1', descricao: 'Água', previsto: true, podeEditar: false }),
+    ]
+    const rota = 'POST /api/lancamentos/excluir'
+    const comLote = (rotas = {}) =>
+      simularApi({ ...base(), 'GET /api/lancamentos?mes=2026-12': doMes(lote), ...rotas })
+
+    const marcadas = (tela: Tela) =>
+      tela.findAll('.selecionar').map((c) => (c.element as HTMLInputElement).checked)
+    const barra = (tela: Tela) => tela.get('.selecao').text().replace(/\s+/g, ' ')
+    const marcarTodos = (tela: Tela) => tela.get('.selecionar-todos').setValue(true)
+    const confirmar = async (tela: Tela) => {
+      await tela.get('.confirmar-exclusao').trigger('click')
+      await flushPromises()
+    }
+    const envios = (api: ReturnType<typeof simularApi>) =>
+      api.mock.calls.filter(([url]) => url === '/api/lancamentos/excluir')
+
+    it('só oferece a caixa no que pode ser excluído', async () => {
+      comLote()
+      const { tela } = await abrir('/lancamentos')
+      const comCaixa = linhas(tela)
+        .filter((tr) => tr.find('.selecionar').exists())
+        .map((tr) => tr.get('.descricao').text())
+      expect(comCaixa).toEqual(['Aluguel', 'Mercado fictício'])
+      expect(tela.find('.excluir-selecionados').exists()).toBe(false)
+    })
+
+    it('sem nada que possa ser excluído, não mostra a seleção', async () => {
+      comLote({ 'GET /api/lancamentos?mes=2026-12': doMes(lote.slice(2)) })
+      const { tela } = await abrir('/lancamentos')
+      expect(tela.find('.selecionar-todos').exists()).toBe(false)
+    })
+
+    it('marca todos os visíveis e soma em centavos', async () => {
+      comLote()
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      expect(marcadas(tela)).toEqual([true, true])
+      expect(barra(tela)).toBe('2 selecionados · R$ 300,30')
+
+      await tela.findAll('.selecionar')[0]!.setValue(false)
+      expect(barra(tela)).toBe('1 selecionado · R$ 100,10')
+      expect((tela.get('.selecionar-todos').element as HTMLInputElement).indeterminate).toBe(true)
+    })
+
+    it('limpa a seleção ao trocar de filtro, busca ou mês', async () => {
+      comLote({ 'GET /api/lancamentos?mes=2027-01': doMes(lote, '2027-01') })
+      const { tela } = await abrir('/lancamentos')
+
+      await marcarTodos(tela)
+      await botao(tela, 'Divididos').trigger('click')
+      expect(marcadas(tela)).toEqual([false, false])
+
+      await marcarTodos(tela)
+      await tela.get('input[type="search"]').setValue('alu')
+      expect(marcadas(tela)).toEqual([false])
+
+      await marcarTodos(tela)
+      await tela.get('[aria-label="Próximo mês"]').trigger('click')
+      await flushPromises()
+      expect(tela.find('.excluir-selecionados').exists()).toBe(false)
+    })
+
+    it('confirma com quantidade, total e aviso, envia uma vez, recarrega e limpa', async () => {
+      let responder: (resposta: Response) => void = () => {}
+      const api = comLote({ [rota]: () => new Promise<Response>((r) => (responder = r)) })
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      await tela.get('.excluir-selecionados').trigger('click')
+      const janela = tela.get('dialog').text().replace(/\s+/g, ' ')
+      expect(janela).toContain('2 lançamentos, total de R$ 300,30. Não dá para desfazer.')
+      expect(janela).toContain('1 vem de conta fixa')
+      expect(envios(api)).toHaveLength(0)
+
+      const antes = api.mock.calls.length
+      await tela.get('.confirmar-exclusao').trigger('click')
+      await tela.get('.confirmar-exclusao').trigger('click')
+      expect(envios(api)).toHaveLength(1)
+      expect(corpoDe(api, 'POST')).toEqual({ ids: [2, 1] })
+
+      responder(json({ excluidos: 2 }))
+      await flushPromises()
+      expect(tela.find('dialog').exists()).toBe(false)
+      expect(marcadas(tela)).toEqual([false, false])
+      expect(api.mock.calls.slice(antes).map(([url]) => url)).toContain(
+        '/api/lancamentos?mes=2026-12',
+      )
+    })
+
+    it('cancelar não envia e mantém a seleção', async () => {
+      const api = comLote()
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      await tela.get('.excluir-selecionados').trigger('click')
+      await botao(tela, 'Cancelar').trigger('click')
+      expect(envios(api)).toHaveLength(0)
+      expect(marcadas(tela)).toEqual([true, true])
+    })
+
+    it.each([400, 403, 404])('mostra o erro %i na janela e mantém a seleção', async (status) => {
+      comLote({ [rota]: () => json({ erro: 'Nada foi excluído' }, status) })
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      await tela.get('.excluir-selecionados').trigger('click')
+      await confirmar(tela)
+      expect(tela.get('dialog [role="alert"]').text()).toBe('Nada foi excluído')
+      expect(marcadas(tela)).toEqual([true, true])
+    })
+
+    it('depois de um 404, a janela passa a contar só o que ainda existe', async () => {
+      let atuais = lote
+      comLote({
+        'GET /api/lancamentos?mes=2026-12': () => doMes(atuais)(),
+        [rota]: () => {
+          atuais = lote.slice(1)
+          return json({ erro: 'Lançamento não encontrado' }, 404)
+        },
+      })
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      await tela.get('.excluir-selecionados').trigger('click')
+      await confirmar(tela)
+      expect(tela.get('dialog .quantidade').text()).toContain('1 lançamento,')
+    })
   })
 })

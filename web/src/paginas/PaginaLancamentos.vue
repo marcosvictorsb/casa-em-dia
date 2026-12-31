@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatarCentavos, totalDosValores } from '@financeiro/dominio'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowReactive, watch } from 'vue'
 import type { ErroDaApi } from '../api'
 import AvisoDePrevisao from '../componentes/AvisoDePrevisao.vue'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
@@ -12,6 +12,7 @@ import JanelaDeGasto from '../componentes/JanelaDeGasto.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
 import TabelaDeLancamentos from '../componentes/TabelaDeLancamentos.vue'
+import { podeSelecionar } from '../lancamentos/selecao'
 import {
   nomeDe,
   nomeDoMes,
@@ -111,21 +112,59 @@ function salvo(lancamento: Lancamento) {
   else mes.value = lancamento.mes
 }
 
-const paraExcluir = ref<Lancamento | null>(null)
+const marcados = shallowReactive(new Set<number | string>())
+// O que sai da tela não pode continuar marcado sem a pessoa ver
+watch([mes, filtro, busca], () => marcados.clear())
+
+const selecionaveis = computed(() => visiveis.value.filter(podeSelecionar))
+const selecionados = computed(() => selecionaveis.value.filter((item) => marcados.has(item.id)))
+const totalSelecionado = computed(() => totalDosValores(selecionados.value))
+const todosMarcados = computed(
+  () => selecionados.value.length > 0 && selecionados.value.length === selecionaveis.value.length,
+)
+const quantos = (n: number) => `${n} ${n === 1 ? 'lançamento' : 'lançamentos'}`
+
+function marcar(item: Lancamento, marcado: boolean) {
+  if (marcado) marcados.add(item.id)
+  else marcados.delete(item.id)
+}
+
+function marcarTodos(evento: Event) {
+  const { checked } = evento.target as HTMLInputElement
+  for (const item of selecionaveis.value) marcar(item, checked)
+}
+
+/** O que a janela de exclusão vai apagar: um lançamento ou os marcados. */
+const paraExcluir = ref<Lancamento | 'selecionados' | null>(null)
+const emLote = computed(() => paraExcluir.value === 'selecionados')
+const aExcluir = computed(() => {
+  if (!paraExcluir.value) return []
+  return paraExcluir.value === 'selecionados' ? selecionados.value : [paraExcluir.value]
+})
+const deContaFixa = computed(() => aExcluir.value.filter((item) => item.contaFixa).length)
 const excluindo = ref(false)
 const erroAoExcluir = ref('')
 
-function pedirExclusao(lancamento: Lancamento) {
+function pedirExclusao(alvo: Lancamento | 'selecionados') {
   erroAoExcluir.value = ''
-  paraExcluir.value = lancamento
+  paraExcluir.value = alvo
 }
 
 async function excluir() {
-  if (!paraExcluir.value || excluindo.value) return
+  const itens = aExcluir.value
+  if (!itens.length || excluindo.value) return
   excluindo.value = true
   erroAoExcluir.value = ''
   try {
-    await sessao.pedirLogado(`/api/lancamentos/${paraExcluir.value.id}`, { metodo: 'DELETE' })
+    if (emLote.value) {
+      await sessao.pedirLogado('/api/lancamentos/excluir', {
+        metodo: 'POST',
+        corpo: { ids: itens.map((item) => item.id) },
+      })
+      marcados.clear()
+    } else {
+      await sessao.pedirLogado(`/api/lancamentos/${itens[0]!.id}`, { metodo: 'DELETE' })
+    }
     paraExcluir.value = null
     await carregar()
   } catch (falha) {
@@ -223,12 +262,46 @@ async function excluir() {
           </div>
         </section>
 
+        <div
+          v-if="selecionaveis.length"
+          class="barra-de-selecao sticky top-0 z-10 flex min-h-[4.25rem] flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-borda bg-white px-6 py-3"
+        >
+          <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              class="selecionar-todos size-5 accent-primaria"
+              :checked="todosMarcados"
+              :indeterminate="selecionados.length > 0 && !todosMarcados"
+              @change="marcarTodos"
+            />
+            Selecionar todos
+          </label>
+          <p class="selecao text-sm text-texto-suave tabular-nums" role="status">
+            <template v-if="selecionados.length">
+              {{ selecionados.length }}
+              {{ selecionados.length === 1 ? 'selecionado' : 'selecionados' }} ·
+              <strong class="text-texto">{{ formatarCentavos(totalSelecionado) }}</strong>
+            </template>
+          </p>
+          <button
+            v-if="selecionados.length"
+            type="button"
+            :class="[botaoPerigo, 'excluir-selecionados ml-auto']"
+            @click="pedirExclusao('selecionados')"
+          >
+            <IconeMaterial nome="delete" class="!size-5" />
+            Excluir selecionados
+          </button>
+        </div>
+
         <TabelaDeLancamentos
           v-if="visiveis.length"
           :lancamentos="visiveis"
           :eu="eu"
           :membros="membros"
           :percentual-dono="doMes.percentualDono"
+          :selecionados="marcados"
+          @marcar="marcar"
           @editar="emEdicao = $event"
           @excluir="pedirExclusao"
         />
@@ -254,16 +327,26 @@ async function excluir() {
 
   <JanelaModal
     v-if="paraExcluir"
-    titulo="Excluir gasto?"
+    :titulo="emLote ? 'Excluir lançamentos selecionados?' : 'Excluir gasto?'"
     :ocupada="excluindo"
     @fechar="paraExcluir = null"
   >
-    <p class="text-sm">
-      {{ paraExcluir.descricao }}, {{ formatarCentavos(paraExcluir.valor) }}. Não é possível
+    <p v-if="emLote" class="quantidade text-sm">
+      {{ quantos(aExcluir.length) }}, total de
+      {{ formatarCentavos(totalDosValores(aExcluir)) }}. Não dá para desfazer.
+    </p>
+    <p v-else-if="aExcluir[0]" class="text-sm">
+      {{ aExcluir[0].descricao }}, {{ formatarCentavos(aExcluir[0].valor) }}. Não é possível
       desfazer.
     </p>
-    <p v-if="paraExcluir.contaFixa" class="mt-2 text-sm">
-      A exclusão vale só para este mês: a conta fixa não recria este gasto.
+    <p v-if="deContaFixa" class="aviso-conta-fixa mt-2 text-sm">
+      <template v-if="emLote">
+        {{ deContaFixa }} {{ deContaFixa === 1 ? 'vem de conta fixa' : 'vêm de contas fixas' }}. A
+        exclusão vale só para este mês: a conta fixa não recria o que for excluído.
+      </template>
+      <template v-else>
+        A exclusão vale só para este mês: a conta fixa não recria este gasto.
+      </template>
     </p>
     <p
       v-if="erroAoExcluir"
@@ -284,7 +367,7 @@ async function excluir() {
       <button
         type="button"
         :class="[botaoPerigo, 'confirmar-exclusao']"
-        :disabled="excluindo"
+        :disabled="excluindo || !aExcluir.length"
         @click="excluir"
       >
         {{ excluindo ? 'Excluindo...' : 'Excluir' }}

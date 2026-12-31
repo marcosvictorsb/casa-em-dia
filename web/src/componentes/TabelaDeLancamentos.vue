@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatarCentavos, type Pessoa } from '@financeiro/dominio'
+import { podeSelecionar } from '../lancamentos/selecao'
 import { dataCurta, ehPrivado, FORMAS, minhaParte, nomeDe } from '../lancamentos/textos'
 import type { Lancamento, Membro } from '../lancamentos/tipos'
 import { iconeDaCategoria, ICONES_DAS_FORMAS } from './aparencia'
@@ -12,8 +13,14 @@ defineProps<{
   eu: Pessoa
   membros: Membro[]
   percentualDono: number
+  /** Ids marcados para a exclusão em lote. */
+  selecionados: ReadonlySet<number | string>
 }>()
-defineEmits<{ editar: [Lancamento]; excluir: [Lancamento] }>()
+defineEmits<{
+  editar: [Lancamento]
+  excluir: [Lancamento]
+  marcar: [item: Lancamento, marcado: boolean]
+}>()
 
 const acao =
   'inline-flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria'
@@ -24,6 +31,9 @@ const acao =
     <table class="w-full text-left text-sm">
       <thead class="text-xs text-texto-suave">
         <tr class="border-b border-borda">
+          <th v-if="lancamentos.some(podeSelecionar)" scope="col" class="w-10 py-3 pr-3">
+            <span class="sr-only">Seleção</span>
+          </th>
           <th scope="col" class="py-3 pr-3">Data</th>
           <th scope="col" class="py-3 pr-3">Descrição</th>
           <th scope="col" class="py-3 pr-3">Categoria</th>
@@ -36,13 +46,23 @@ const acao =
       </thead>
       <tbody class="divide-y divide-borda">
         <tr v-for="item in lancamentos" :key="item.id" class="h-[4.7rem]">
+          <td v-if="lancamentos.some(podeSelecionar)" class="py-3 pr-3">
+            <input
+              v-if="podeSelecionar(item)"
+              type="checkbox"
+              class="selecionar size-5 cursor-pointer accent-primaria"
+              :checked="selecionados.has(item.id)"
+              :aria-label="`Selecionar ${item.descricao}, ${formatarCentavos(item.valor)}, ${dataCurta(item.data)}`"
+              @change="$emit('marcar', item, ($event.target as HTMLInputElement).checked)"
+            />
+          </td>
           <td class="py-3 pr-3 text-[13px] whitespace-nowrap text-texto-suave tabular-nums">
             {{ dataCurta(item.data) }}
           </td>
           <td class="py-3 pr-3">
             <div class="flex flex-wrap items-center gap-x-2">
               <IconeMaterial v-if="ehPrivado(item, eu, percentualDono)" nome="lock" />
-              <span class="font-semibold break-words">{{ item.descricao }}</span>
+              <span class="descricao font-semibold break-words">{{ item.descricao }}</span>
               <span
                 v-if="item.contaFixa"
                 class="selo-fixa rounded-md bg-fundo-medio px-2 text-xs font-semibold"

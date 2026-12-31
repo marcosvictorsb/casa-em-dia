@@ -252,6 +252,19 @@ describe.each([
     expect(await gerados()).toEqual([])
   })
 
+  it('lançamento excluído em lote não volta', async () => {
+    await criar(eu, { mesInicio: '2026-06' })
+    const ids = [
+      (await lancamentos(eu, '2026-06'))[0]!.id,
+      (await lancamentos(eu, '2026-07'))[0]!.id,
+    ]
+    const exclusao = await como(eu, 'post', '/api/lancamentos/excluir').send({ ids })
+    expect(exclusao.body).toEqual({ excluidos: 2 })
+    expect(await lancamentos(eu, '2026-07')).toEqual([])
+    await contas(ela)
+    expect(await gerados()).toEqual([])
+  })
+
   it('ajustar o mês não muda o cadastro, e mudar o cadastro não muda o gerado', async () => {
     const { id } = await criar(eu, { mesInicio: '2026-07' })
     const [gerado] = await lancamentos(eu, '2026-07')

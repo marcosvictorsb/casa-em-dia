@@ -36,6 +36,8 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: o app sobe em modo de produção na própria máquina e o backup é restaurado em um banco de teste.
 
 ## Fase 2: Cartão
+- [ ] **6.5 Exclusão em lote de lançamentos** (`banco` e `frontend`): selecionar e excluir vários de uma vez. Commitada, falta o teste no navegador.
+
 - [ ] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.
 - [ ] **8. Parcelas futuras**, sem duplicar em nova importação.
 - [ ] **9. Vincular itens da fatura às contas fixas.**

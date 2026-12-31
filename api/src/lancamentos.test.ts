@@ -1,8 +1,9 @@
 import './env'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarApp } from './app'
 import type { Banco } from './banco'
+import type { Prisma } from './gerado/prisma/client'
 import { CATEGORIAS } from './opcoes'
 import { esvaziar, prepararBancoDeTeste } from './testes/banco-de-teste'
 import { criarCasaComUsuarios } from './usuarios'
@@ -174,6 +175,158 @@ describe.each([
     expect(await banco.lancamento.count()).toBe(2)
   })
 
+  const excluir = (ids: unknown) => como(eu, 'post', '/api/lancamentos/excluir').send({ ids })
+
+  it('exclui em lote só os escolhidos, contando os repetidos uma vez', async () => {
+    const primeiro = (await criar(eu)).body.id
+    const segundo = (await criar(eu, { divisao: soDe(eu), mes: '2026-06' })).body.id
+    const fica = (await criar(eu)).body.id
+    const dela = (await criar(ela)).body.id
+
+    const resposta = await excluir([primeiro, segundo, primeiro])
+    expect(resposta.status).toBe(200)
+    expect(resposta.body).toEqual({ excluidos: 2 })
+    expect((await banco.lancamento.findMany()).map(({ id }) => id).sort()).toEqual(
+      [fica, dela].sort(),
+    )
+  })
+
+  it('não exclui nada em lote se algum for pago pela outra pessoa: 403', async () => {
+    const meu = (await criar(eu)).body.id
+    // Visível por ser dividido, e o que registrei em nome da outra pessoa
+    const dividido = (await criar(ela)).body.id
+    const registrado = (await criar(eu, { pagoPor: ela, divisao: { tipo: 'meio' } })).body.id
+    for (const id of [dividido, registrado]) {
+      const resposta = await excluir([meu, id])
+      expect(resposta.status).toBe(403)
+      expect(resposta.body).toEqual({ erro: 'Somente quem pagou pode editar ou excluir' })
+    }
+    expect(await banco.lancamento.count()).toBe(3)
+  })
+
+  it('não exclui nada em lote se algum não for visível: 404', async () => {
+    const meu = (await criar(eu)).body.id
+    const dividido = (await criar(ela)).body.id
+    const privados = [
+      (await criar(ela, { divisao: soDe(ela) })).body.id,
+      (await criar(ela, { divisao: partes(ela, 10000, 0) })).body.id,
+    ]
+    for (const id of [...privados, 999999]) {
+      // O 404 vale mesmo com um visível de outra pessoa no lote
+      for (const ids of [[meu, id], [meu, dividido, id], [id]]) {
+        const resposta = await excluir(ids)
+        expect(resposta.status).toBe(404)
+        expect(resposta.body).toEqual({ erro: 'Lançamento não encontrado' })
+      }
+    }
+    expect(await banco.lancamento.count()).toBe(4)
+  })
+
+  it('não exclui em lote lançamento de outra casa: 404', async () => {
+    const casa = await banco.casa.create({ data: { nome: 'Outra casa de teste' } })
+    const estranho = await banco.usuario.create({
+      data: {
+        casaId: casa.id,
+        papel: eu === 'dono' ? 'DONO' : 'OUTRA',
+        nome: 'Caio Teste',
+        email: 'caio@example.com',
+        senhaHash: 'sem-login',
+      },
+    })
+    const alheio = await banco.lancamento.create({
+      data: {
+        casaId: casa.id,
+        pagoPorId: estranho.id,
+        data: new Date(`${MES}-10`),
+        mes: MES,
+        descricao: 'De outra casa',
+        categoria: 'Supermercado',
+        formaPagamento: 'PIX',
+        valorCentavos: 100,
+        divisao: 'MEIO',
+      },
+    })
+    const meu = (await criar(eu)).body.id
+
+    const resposta = await excluir([meu, alheio.id])
+    expect(resposta.status).toBe(404)
+    expect(await banco.lancamento.count()).toBe(2)
+
+    await banco.lancamento.delete({ where: { id: alheio.id } })
+    await banco.usuario.delete({ where: { id: estranho.id } })
+    await banco.casa.delete({ where: { id: casa.id } })
+  })
+
+  it('não exclui nada se um item mudar depois da conferência', async () => {
+    const ids = [(await criar(eu)).body.id, (await criar(eu)).body.id]
+    const outra = await banco.usuario.findFirstOrThrow({
+      where: { papel: ela === 'dono' ? 'DONO' : 'OUTRA' },
+    })
+    const original = banco.$transaction.bind(banco)
+    // Troca o pagador de um item entre a leitura e a exclusão
+    const espiao = vi.spyOn(banco, '$transaction').mockImplementationOnce(((
+      executar: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    ) =>
+      original(async (tx) => {
+        const apagar = tx.lancamento.deleteMany.bind(tx.lancamento)
+        vi.spyOn(tx.lancamento, 'deleteMany').mockImplementationOnce((async (
+          args: Prisma.LancamentoDeleteManyArgs,
+        ) => {
+          await banco.lancamento.update({ where: { id: ids[1] }, data: { pagoPorId: outra.id } })
+          return apagar(args)
+        }) as never)
+        return executar(tx)
+      })) as never)
+
+    expect((await excluir(ids)).status).toBe(404)
+    expect(await banco.lancamento.count()).toBe(2)
+    espiao.mockRestore()
+  })
+
+  it('aceita até 2000 ids e recusa lista inválida', async () => {
+    const meu = (await criar(eu)).body.id
+    const muitos = Array.from({ length: 2001 }, (_, i) => i + 1)
+    for (const ids of [
+      undefined,
+      [],
+      muitos,
+      meu,
+      [meu, 0],
+      [meu, -1],
+      [meu, 1.5],
+      [meu, String(meu)],
+      [meu, null],
+      [meu, 2_147_483_648],
+    ]) {
+      const resposta = await excluir(ids)
+      expect(resposta.status).toBe(400)
+      expect(resposta.body.erro).toEqual(expect.any(String))
+    }
+    expect(await banco.lancamento.count()).toBe(1)
+
+    await banco.lancamento.deleteMany()
+    const base = await banco.usuario.findFirstOrThrow({
+      where: { papel: eu === 'dono' ? 'DONO' : 'OUTRA' },
+    })
+    await banco.lancamento.createMany({
+      data: Array.from({ length: 2000 }, () => ({
+        casaId: base.casaId,
+        pagoPorId: base.id,
+        data: new Date(`${MES}-10`),
+        mes: MES,
+        descricao: 'Em lote',
+        categoria: 'Supermercado',
+        formaPagamento: 'PIX' as const,
+        valorCentavos: 100,
+        divisao: 'MEIO' as const,
+      })),
+    })
+    const ids = (await banco.lancamento.findMany({ select: { id: true } })).map(({ id }) => id)
+    const resposta = await excluir([...ids, ids[0]])
+    expect(resposta.body).toEqual({ excluidos: 2000 })
+    expect(await banco.lancamento.count()).toBe(0)
+  }, 30_000)
+
   it('registra gasto pago pela outra pessoa só se tiver parte nele', async () => {
     const criado = await criar(eu, { pagoPor: ela, divisao: { tipo: 'meio' } })
     expect(criado.status).toBe(201)
@@ -324,6 +477,7 @@ describe('validação e proteção', () => {
     for (const [metodo, caminho] of [
       ['get', `/api/lancamentos?mes=${MES}`],
       ['post', '/api/lancamentos'],
+      ['post', '/api/lancamentos/excluir'],
       ['put', '/api/lancamentos/1'],
       ['delete', '/api/lancamentos/1'],
       ['get', '/api/pessoas'],
@@ -338,6 +492,7 @@ describe('validação e proteção', () => {
     const { id } = (await criar('dono')).body
     for (const [metodo, caminho] of [
       ['post', '/api/lancamentos'],
+      ['post', '/api/lancamentos/excluir'],
       ['put', `/api/lancamentos/${id}`],
       ['patch', `/api/lancamentos/${id}`],
       ['delete', `/api/lancamentos/${id}`],
