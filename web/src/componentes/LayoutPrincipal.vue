@@ -6,6 +6,7 @@ import { useSessao } from '../stores/sessao'
 import { CORES_DA_PESSOA } from './aparencia'
 import { botaoSecundario } from './botoes'
 import IconeMaterial from './IconeMaterial.vue'
+import MenuInferior from './MenuInferior.vue'
 
 const sessao = useSessao()
 const casa = useCasa()
@@ -48,7 +49,7 @@ async function sair() {
 <template>
   <div class="flex min-h-screen">
     <aside
-      class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-8 overflow-y-auto border-r border-borda bg-white p-6"
+      class="sticky top-0 flex max-lg:hidden h-screen w-64 shrink-0 flex-col gap-8 overflow-y-auto border-r border-borda bg-white p-6"
     >
       <div class="flex items-center gap-2">
         <span
@@ -104,8 +105,11 @@ async function sair() {
         </button>
       </div>
     </aside>
-    <main class="min-w-0 flex-1">
+    <main
+      class="min-w-0 flex-1 pb-[var(--altura-menu)] max-lg:pr-[env(safe-area-inset-right)] max-lg:pl-[env(safe-area-inset-left)]"
+    >
       <slot />
     </main>
+    <MenuInferior :proporcao="proporcao" :saindo="saindo" :erro-ao-sair="erroAoSair" @sair="sair" />
   </div>
 </template>

@@ -44,6 +44,10 @@ import info from '@material-symbols/svg-400/outlined/info.svg?raw'
 import upload_file from '@material-symbols/svg-400/outlined/upload_file.svg?raw'
 import arrow_back from '@material-symbols/svg-400/outlined/arrow_back.svg?raw'
 
+import more_horiz from '@material-symbols/svg-400/outlined/more_horiz.svg?raw'
+import filter_list from '@material-symbols/svg-400/outlined/filter_list.svg?raw'
+import checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw'
+
 const desenho = (svg: string) => / d="([^"]+)"/.exec(svg)![1]!
 
 const arquivos = {
@@ -91,6 +95,9 @@ const arquivos = {
   info,
   upload_file,
   arrow_back,
+  more_horiz,
+  filter_list,
+  checklist,
 }
 
 export type NomeDoIcone = keyof typeof arquivos

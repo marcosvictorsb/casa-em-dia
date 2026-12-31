@@ -51,7 +51,7 @@ async function trocar() {
 </script>
 
 <template>
-  <section class="senha rounded-2xl border border-borda bg-white p-6">
+  <section class="senha rounded-2xl border border-borda bg-white p-4 md:p-6">
     <h2 class="text-xl font-semibold">Senha</h2>
     <p class="mt-1 mb-4 text-[13px] text-texto-suave">
       Troque a senha do seu login. Você continua conectado aqui, e os outros acessos com a sua conta
@@ -67,7 +67,7 @@ async function trocar() {
         readonly
         hidden
       />
-      <fieldset :disabled="enviando" class="grid grid-cols-3 items-start gap-4">
+      <fieldset :disabled="enviando" class="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-3">
         <CampoDeSenha
           id="senha-atual"
           v-model="atual"
@@ -98,7 +98,7 @@ async function trocar() {
       >
         Senha trocada.
       </p>
-      <div class="flex justify-end">
+      <div class="flex justify-end max-md:[&>button]:w-full">
         <button type="submit" :class="botaoPrincipal" :disabled="enviando">
           {{ enviando ? 'Trocando...' : 'Trocar senha' }}
         </button>

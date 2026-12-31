@@ -3,7 +3,7 @@ import type { Pessoa } from '@financeiro/dominio'
 import { ref, shallowRef } from 'vue'
 import type { Lancamento, Membro, Opcoes } from '../lancamentos/tipos'
 import { useSessao } from '../stores/sessao'
-import { botaoPrincipal } from './botoes'
+import { botaoFlutuante, botaoPrincipal } from './botoes'
 import IconeMaterial from './IconeMaterial.vue'
 import JanelaDeGasto from './JanelaDeGasto.vue'
 
@@ -42,11 +42,11 @@ function salvo(lancamento: Lancamento) {
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
+  <div class="flex items-center gap-3 max-md:contents">
     <p v-if="erro" class="text-sm text-erro" role="alert">{{ erro }}</p>
     <button
       type="button"
-      :class="[botaoPrincipal, 'novo-gasto']"
+      :class="[botaoPrincipal, botaoFlutuante, 'novo-gasto']"
       :disabled="!doMes || abrindo"
       @click="abrir"
     >

@@ -23,7 +23,7 @@ TypeScript em tudo. Telas: Vue 3, Vite, Tailwind CSS, Vue Router e Pinia. API: E
 
 ## Padrões
 - Textos da interface em português do Brasil, valores no formato R$ 1.234,56.
-- App web, desenhado para a tela do computador.
+- App web responsivo: telefone e computador.
 - Toda regra de cálculo tem teste.
 - Nunca versionar CSV de fatura, `.env` ou dados reais. Testes usam dados fictícios ou anonimizados.
 

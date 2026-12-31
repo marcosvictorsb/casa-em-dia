@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { ErroDaApi } from '../api'
-import { botaoPerigo, botaoSecundario } from './botoes'
+import { botaoPerigo, botaoSecundario, botoesDaJanela, rodapeDaJanela } from './botoes'
 import JanelaModal from './JanelaModal.vue'
 
 const props = defineProps<{
@@ -38,13 +38,15 @@ async function confirmar() {
     <p v-if="erro" class="mt-3 rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
       {{ erro }}
     </p>
-    <div class="mt-6 flex justify-end gap-3">
+    <div :class="rodapeDaJanela">
+      <div :class="[botoesDaJanela, 'mt-6']">
       <button type="button" :class="botaoSecundario" :disabled="ocupada" @click="emit('fechar')">
         Cancelar
       </button>
       <button type="button" :class="[botaoPerigo, 'confirmar']" :disabled="ocupada" @click="confirmar">
         {{ ocupada ? 'Aguarde...' : rotulo }}
       </button>
+      </div>
     </div>
   </JanelaModal>
 </template>

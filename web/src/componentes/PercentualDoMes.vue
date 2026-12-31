@@ -60,14 +60,14 @@ async function salvar() {
 </script>
 
 <template>
-  <section class="percentual rounded-2xl border border-borda bg-white p-6">
+  <section class="percentual rounded-2xl border border-borda bg-white p-4 md:p-6">
     <h2 class="text-xl font-semibold">Percentual de divisão</h2>
     <p class="mt-1 mb-4 text-[13px] text-texto-suave">
       Divisão padrão dos gastos compartilhados em {{ nomeDoMes(dados.mes) }}.
     </p>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="salvar">
       <div class="rounded-xl border border-borda bg-fundo-suave p-4">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           <div
             v-for="pessoa in ['dono', 'outra'] as const"
             :key="pessoa"
@@ -121,7 +121,7 @@ async function salvar() {
         {{ erro }}
       </p>
       <p v-if="salvo" class="text-sm text-sucesso-texto" role="status">Divisão salva.</p>
-      <div v-if="dados.podeEditar" class="flex justify-end">
+      <div v-if="dados.podeEditar" class="flex justify-end max-md:[&>button]:w-full">
         <button type="submit" :class="botaoPrincipal" :disabled="enviando">
           <IconeMaterial nome="check" />
           {{ enviando ? 'Salvando...' : 'Salvar divisão' }}

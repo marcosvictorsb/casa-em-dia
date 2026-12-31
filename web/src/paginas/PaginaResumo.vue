@@ -51,7 +51,7 @@ const categorias = computed(() => {
 /** A API manda em ordem de data. */
 const ultimos = computed(() => dados.value?.lancamentos.slice(-5).reverse() ?? [])
 
-const cartao = 'rounded-2xl border border-borda bg-white p-6'
+const cartao = 'rounded-2xl border border-borda bg-white p-4 md:p-6'
 </script>
 
 <template>
@@ -68,7 +68,7 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
     </template>
   </BarraSuperior>
 
-  <div class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-4 p-4 max-md:pb-24 md:gap-6 md:p-8">
     <EstadoDaTela
       v-if="erro || !dados"
       :erro="erro"
@@ -79,8 +79,8 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
     <template v-else>
       <AvisoDePrevisao v-if="dados.previsao" :mes="dados.mes" />
 
-      <div class="grid grid-cols-2 gap-6">
-        <section class="acerto rounded-2xl border border-borda bg-primaria-suave p-6">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+        <section class="acerto rounded-2xl border border-borda bg-primaria-suave p-4 md:p-6">
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-sans font-semibold text-primaria-texto">
               {{ dados.previsao ? 'Acerto previsto' : 'Acerto do mês' }}
@@ -93,7 +93,7 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
           <p class="mb-4 text-[13px] text-primaria-texto">
             {{ explicacaoDoSaldo(dados, membros) }}
           </p>
-          <RouterLink to="/acerto" :class="botaoPrincipal">
+          <RouterLink to="/acerto" :class="[botaoPrincipal, 'max-md:w-full']">
             <IconeMaterial nome="swap_horiz" class="!size-5" />
             Ver acerto detalhado
           </RouterLink>
@@ -123,7 +123,7 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
           <h2 class="text-xl font-semibold">Minha sobra</h2>
           <SeloPrivado />
           <SeloPrevisto v-if="dados.previsao" />
-          <p class="ml-auto text-[13px] text-texto-suave">
+          <p class="text-[13px] text-texto-suave md:ml-auto">
             Seu salário, sobra e reservas ficam ocultos para {{ nomeDaOutra }}
           </p>
         </div>
@@ -145,7 +145,7 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
           </p>
           <RouterLink to="/configuracoes" :class="botaoSecundario">Cadastrar salário</RouterLink>
         </div>
-        <dl v-else class="grid grid-cols-4 gap-6 pt-4 tabular-nums">
+        <dl v-else class="grid grid-cols-1 gap-4 pt-4 tabular-nums md:grid-cols-2 md:gap-6 lg:grid-cols-4">
           <div>
             <dt class="text-[13px] text-texto-suave">Meu salário</dt>
             <dd class="font-titulo text-xl font-semibold">{{ formatarCentavos(dados.salario) }}</dd>
@@ -182,31 +182,45 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
         </dl>
       </section>
 
-      <div class="grid grid-cols-[3fr_2fr] items-start gap-6">
+      <div class="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-[3fr_2fr]">
         <section :class="[cartao, 'ultimos']">
           <div class="mb-4 flex items-center justify-between gap-4">
             <h2 class="text-xl font-semibold">Últimos lançamentos</h2>
-            <RouterLink to="/lancamentos" :class="botaoSecundario">Ver todos</RouterLink>
+            <RouterLink to="/lancamentos" :class="[botaoSecundario, 'shrink-0']">Ver todos</RouterLink>
           </div>
           <p v-if="!ultimos.length" class="py-6 text-center text-sm text-texto-suave">
             Nenhum lançamento em {{ nomeDoMes(dados.mes) }}.
           </p>
-          <table v-else class="w-full text-sm">
-            <thead class="border-b border-borda text-left text-xs text-texto-suave">
-              <tr>
-                <th class="py-2 font-semibold">Data</th>
-                <th class="py-2 font-semibold">Descrição</th>
-                <th class="py-2 font-semibold">
+          <!-- No telefone a tabela vira uma lista -->
+          <table v-else class="w-full text-sm max-md:block" role="table">
+            <thead
+              class="border-b border-borda text-left text-xs text-texto-suave max-md:sr-only"
+              role="rowgroup"
+            >
+              <tr role="row">
+                <th role="columnheader" class="py-2 font-semibold">Data</th>
+                <th role="columnheader" class="py-2 font-semibold">Descrição</th>
+                <th role="columnheader" class="py-2 font-semibold">
                   {{ dados.previsao ? 'Quem paga' : 'Pagou' }}
                 </th>
-                <th class="py-2 font-semibold">Divisão</th>
-                <th class="py-2 text-right font-semibold">Valor</th>
+                <th role="columnheader" class="py-2 font-semibold">Divisão</th>
+                <th role="columnheader" class="py-2 text-right font-semibold">Valor</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-borda">
-              <tr v-for="item in ultimos" :key="item.id">
-                <td class="py-3 whitespace-nowrap">{{ dataCurta(item.data) }}</td>
-                <td class="py-3 pr-2">
+            <tbody class="divide-y divide-borda max-md:block" role="rowgroup">
+              <tr
+                v-for="item in ultimos"
+                :key="item.id"
+                role="row"
+                class="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+              >
+                <td
+                  role="cell"
+                  class="py-3 whitespace-nowrap max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-[13px] max-md:text-texto-suave"
+                >
+                  {{ dataCurta(item.data) }}
+                </td>
+                <td role="cell" class="py-3 pr-2 max-md:col-start-1 max-md:row-start-1 max-md:p-0">
                   <span class="block break-words">{{ item.descricao }}</span>
                   <SeloPrevisto v-if="item.previsto" class="mr-2" />
                   <span class="text-[13px] text-texto-suave">{{ item.categoria }}</span>
@@ -218,12 +232,15 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
                     Privado
                   </span>
                 </td>
-                <td class="py-3">
+                <td role="cell" class="py-3 max-md:col-start-1 max-md:row-start-3 max-md:p-0">
                   <SeloDaPessoa :pessoa="item.pagoPor">
                     {{ nomeDe(membros, item.pagoPor) }}
                   </SeloDaPessoa>
                 </td>
-                <td class="py-3">
+                <td
+                  role="cell"
+                  class="py-3 max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end max-md:p-0"
+                >
                   <SeloDaDivisao
                     :divisao="item.divisao"
                     :eu="eu"
@@ -231,7 +248,10 @@ const cartao = 'rounded-2xl border border-borda bg-white p-6'
                     :percentual-dono="dados.percentualDono"
                   />
                 </td>
-                <td class="py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                <td
+                  role="cell"
+                  class="py-3 text-right font-semibold whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:p-0"
+                >
                   {{ formatarCentavos(item.valor) }}
                 </td>
               </tr>

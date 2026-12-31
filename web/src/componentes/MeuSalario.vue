@@ -56,7 +56,7 @@ function removido() {
 </script>
 
 <template>
-  <section class="salario rounded-2xl border border-borda bg-white p-6">
+  <section class="salario rounded-2xl border border-borda bg-white p-4 md:p-6">
     <div class="flex items-center gap-2">
       <h2 class="text-xl font-semibold">Meu salário</h2>
       <SeloPrivado>Privado</SeloPrivado>
@@ -99,7 +99,7 @@ function removido() {
         {{ erro }}
       </p>
       <p v-if="salvo" class="text-sm text-sucesso-texto" role="status">Salário salvo.</p>
-      <div class="flex justify-end gap-3">
+      <div class="flex justify-end gap-3 max-md:[&>button]:flex-1">
         <button
           v-if="renda"
           type="button"

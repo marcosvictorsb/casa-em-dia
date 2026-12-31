@@ -11,4 +11,12 @@ export const pilula =
 export const pilulaMarcada =
   'has-checked:border-primaria has-checked:bg-primaria has-checked:text-white'
 export const campo =
-  'min-h-11 w-full rounded-xl border border-borda bg-white px-3 py-2 text-sm font-normal text-texto focus:border-primaria focus:outline-2 focus:outline-primaria'
+  'min-h-11 w-full rounded-xl border border-borda bg-white px-3 py-2 text-base md:text-sm font-normal text-texto focus:border-primaria focus:outline-2 focus:outline-primaria'
+
+/** No telefone, o botão principal fica flutuando acima do menu. */
+export const botaoFlutuante =
+  'max-md:fixed max-md:right-4 max-md:bottom-[calc(var(--altura-menu)+0.75rem)] max-md:z-20 max-md:min-h-14 max-md:rounded-full max-md:shadow-lg'
+/** Ações de uma janela: no telefone, ficam presas ao pé da tela. */
+export const rodapeDaJanela =
+  'max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:mt-auto max-md:bg-white max-md:px-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]'
+export const botoesDaJanela = 'flex justify-end gap-3 max-md:[&>button]:flex-1'

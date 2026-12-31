@@ -182,7 +182,7 @@ describe('PaginaImportarFatura', () => {
     })
     const { tela } = await abrir('/importar-fatura')
     await revisar(tela)
-    expect(linhas(tela)[0]!.findAll('label').map((l) => l.text())).toEqual([
+    expect(linhas(tela)[0]!.get('fieldset').findAll('label').map((l) => l.text())).toEqual([
       'Só meu',
       '50/50',
       'De Rafa',

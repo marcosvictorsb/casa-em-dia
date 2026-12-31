@@ -171,7 +171,11 @@ const passos = computed(() => [
 </script>
 
 <template>
-  <BarraSuperior :titulo="passo === 'revisao' ? 'Revisar itens' : 'Importar fatura (CSV)'">
+  <!-- Na revisão o título rola junto, para sobrar tela para os itens -->
+  <BarraSuperior
+    :titulo="passo === 'revisao' ? 'Revisar itens' : 'Importar fatura (CSV)'"
+    :solta="passo === 'revisao'"
+  >
     <button
       v-if="passo === 'revisao'"
       type="button"
@@ -187,7 +191,7 @@ const passos = computed(() => [
       {{ plural(previa.itens.length, 'item encontrado', 'itens encontrados') }}
     </p>
     <template #acao>
-      <ol v-if="passo !== 'fim'" class="flex gap-2 text-xs font-semibold">
+      <ol v-if="passo !== 'fim'" class="flex gap-2 text-xs font-semibold max-md:hidden">
         <li
           v-for="item in passos"
           :key="item.nome"
@@ -201,7 +205,7 @@ const passos = computed(() => [
     </template>
   </BarraSuperior>
 
-  <div v-if="erroAoAbrir || !membros.length" class="p-8">
+  <div v-if="erroAoAbrir || !membros.length" class="p-4 md:p-8">
     <EstadoDaTela :erro="erroAoAbrir" carregando="Carregando..." @tentar="abrir" />
   </div>
 
@@ -229,8 +233,8 @@ const passos = computed(() => [
     @confirmar="confirmar"
   />
 
-  <div v-else-if="resultado" class="p-8">
-    <section class="resultado mx-auto max-w-xl rounded-2xl border border-borda bg-white p-8">
+  <div v-else-if="resultado" class="p-4 md:p-8">
+    <section class="resultado mx-auto max-w-xl rounded-2xl border border-borda bg-white p-5 md:p-8">
       <div role="status">
         <IconeMaterial nome="check_circle" class="!size-10 text-sucesso" />
         <h2 class="mt-2 text-2xl font-semibold">
@@ -251,7 +255,7 @@ const passos = computed(() => [
           }}.
         </p>
       </div>
-      <div class="mt-6 flex justify-end gap-3">
+      <div class="mt-6 flex justify-end gap-3 max-md:flex-col-reverse">
         <button type="button" :class="[botaoSecundario, 'outra-fatura']" @click="recomecar">
           Importar outra fatura
         </button>

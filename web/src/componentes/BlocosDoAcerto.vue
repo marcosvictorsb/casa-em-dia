@@ -54,9 +54,9 @@ const blocos = computed(() => {
       class="group overflow-hidden rounded-2xl border border-borda bg-white"
     >
       <summary
-        class="flex min-h-16 cursor-pointer list-none items-center gap-4 px-6 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primaria"
+        class="flex min-h-16 cursor-pointer list-none items-center gap-2 px-4 py-4 md:gap-4 md:px-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primaria"
       >
-        <div>
+        <div class="min-w-0">
           <p class="text-sm font-semibold">{{ i + 1 }}. {{ bloco.titulo }}</p>
           <p class="text-[13px] text-texto-suave">
             {{ bloco.subtitulo }} · {{ bloco.itens.length }}
@@ -64,35 +64,55 @@ const blocos = computed(() => {
           </p>
         </div>
         <span
-          class="total ml-auto font-titulo text-xl font-semibold whitespace-nowrap tabular-nums"
+          class="total ml-auto font-titulo text-base md:text-xl font-semibold whitespace-nowrap tabular-nums"
           :class="{ 'text-outra': bloco.tipo === 'abatimento' }"
         >
           {{ bloco.texto }}
         </span>
-        <IconeMaterial nome="chevron_right" class="!size-5 transition-transform group-open:rotate-90" />
+        <IconeMaterial nome="chevron_right" class="!size-5 shrink-0 transition-transform group-open:rotate-90" />
       </summary>
-      <div class="border-t border-borda bg-fundo-suave px-6 py-4">
+      <div class="border-t border-borda bg-fundo-suave px-4 py-4 md:px-6">
         <p v-if="!bloco.itens.length" class="text-sm text-texto-suave">Nenhum item neste bloco.</p>
-        <table v-else class="w-full text-sm">
-          <thead class="border-b border-borda text-left text-xs text-texto-suave">
-            <tr>
-              <th class="py-2 font-semibold">Item</th>
-              <th class="py-2 font-semibold">Divisão</th>
-              <th class="py-2 text-right font-semibold">Valor total</th>
-              <th class="py-2 text-right font-semibold">Parte de {{ bloco.devedor }}</th>
+        <table v-else class="w-full text-sm max-md:block" role="table">
+          <thead
+            class="border-b border-borda text-left text-xs text-texto-suave max-md:sr-only"
+            role="rowgroup"
+          >
+            <tr role="row">
+              <th role="columnheader" class="py-2 font-semibold">Item</th>
+              <th role="columnheader" class="py-2 font-semibold">Divisão</th>
+              <th role="columnheader" class="py-2 text-right font-semibold">Valor total</th>
+              <th role="columnheader" class="py-2 text-right font-semibold">Parte de {{ bloco.devedor }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-borda">
-            <tr v-for="item in bloco.itens" :key="item.id">
-              <td class="py-2 break-words">
+          <tbody class="divide-y divide-borda max-md:block" role="rowgroup">
+            <tr
+              v-for="item in bloco.itens"
+              :key="item.id"
+              role="row"
+              class="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-baseline max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+            >
+              <td role="cell" class="py-2 break-words max-md:col-start-1 max-md:row-start-1 max-md:p-0">
                 {{ item.descricao }}
                 <SeloPrevisto v-if="item.previsto" class="ml-2" />
               </td>
-              <td class="py-2 text-texto-suave">
+              <td
+                role="cell"
+                class="py-2 text-texto-suave max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-[13px]"
+              >
                 {{ seloDaDivisao(item.divisao, eu, membros, resumo.percentualDono) }}
               </td>
-              <td class="py-2 text-right tabular-nums">{{ formatarCentavos(item.valor) }}</td>
-              <td class="py-2 text-right font-semibold tabular-nums">
+              <td
+                role="cell"
+                class="py-2 text-right tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0 max-md:text-[13px] max-md:text-texto-suave max-md:before:content-['Total_']"
+              >
+                {{ formatarCentavos(item.valor) }}
+              </td>
+              <td
+                role="cell"
+                :data-rotulo="`Parte de ${bloco.devedor}: `"
+                class="py-2 text-right font-semibold tabular-nums max-md:col-span-2 max-md:row-start-3 max-md:p-0 max-md:before:content-[attr(data-rotulo)]"
+              >
                 {{ formatarCentavos(item.parte) }}
               </td>
             </tr>

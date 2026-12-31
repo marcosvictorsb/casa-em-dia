@@ -14,7 +14,14 @@ import type {
 } from '../lancamentos/tipos'
 import { lerReais, paraCampo } from '../lancamentos/valores'
 import { useSessao } from '../stores/sessao'
-import { botaoPrincipal, botaoSecundario, campo, rotulo } from './botoes'
+import {
+  botaoPrincipal,
+  botaoSecundario,
+  botoesDaJanela,
+  campo,
+  rodapeDaJanela,
+  rotulo,
+} from './botoes'
 import CampoDeValor from './CampoDeValor.vue'
 import CamposDoPagamento from './CamposDoPagamento.vue'
 import IconeMaterial from './IconeMaterial.vue'
@@ -140,7 +147,7 @@ async function salvar() {
 
       <CampoDeValor v-model="valorTexto" rotulo="Valor do gasto" />
 
-      <div class="grid grid-cols-[4fr_2fr_2.4fr] gap-3">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-[4fr_2fr_2.4fr]">
         <label :class="rotulo">
           Descrição
           <input id="descricao" v-model="descricao" maxlength="200" :class="campo" />
@@ -189,18 +196,20 @@ async function salvar() {
         :previa="previa"
       />
 
-      <p v-if="erro" class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
-        {{ erro }}
-      </p>
+      <div :class="[rodapeDaJanela, 'flex flex-col gap-5']">
+        <p v-if="erro" class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
+          {{ erro }}
+        </p>
 
-      <div class="flex justify-end gap-3 border-t border-borda pt-4">
-        <button type="button" :class="botaoSecundario" :disabled="enviando" @click="emit('fechar')">
-          Cancelar
-        </button>
-        <button type="submit" :class="botaoPrincipal" :disabled="enviando">
-          <IconeMaterial nome="check" />
-          {{ enviando ? 'Salvando...' : 'Salvar' }}
-        </button>
+        <div :class="[botoesDaJanela, 'border-t border-borda pt-4']">
+          <button type="button" :class="botaoSecundario" :disabled="enviando" @click="emit('fechar')">
+            Cancelar
+          </button>
+          <button type="submit" :class="botaoPrincipal" :disabled="enviando">
+            <IconeMaterial nome="check" />
+            {{ enviando ? 'Salvando...' : 'Salvar' }}
+          </button>
+        </div>
       </div>
     </form>
   </JanelaModal>

@@ -76,15 +76,17 @@ const totalDaFatura = computed(() =>
 )
 
 const acaoEmMassa = `${botaoSecundario} !gap-1 !px-3 !text-[13px]`
+// Na linha do cartão, a caixa ganha área de toque
+const toque = 'max-lg:flex max-lg:min-h-11 max-lg:min-w-11 max-lg:cursor-pointer max-lg:items-center'
 
 const chip =
-  'inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-transparent bg-fundo-suave px-3 text-xs font-semibold whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-primaria has-disabled:cursor-default forced-colors:has-checked:border-[Highlight]'
+  'inline-flex max-lg:min-h-11 max-lg:justify-center min-h-9 cursor-pointer items-center gap-1 rounded-full border border-transparent bg-fundo-suave px-3 text-xs font-semibold whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-primaria has-disabled:cursor-default forced-colors:has-checked:border-[Highlight]'
 </script>
 
 <template>
   <!-- Ocupa o que sobra abaixo do título, para o rodapé ficar no fim da janela -->
-  <div class="flex min-h-[calc(100vh-81px)] flex-col">
-    <div class="flex flex-1 flex-col gap-6 p-8">
+  <div class="flex min-h-[calc(100vh-81px)] flex-col max-lg:min-h-0">
+    <div class="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-8">
       <div
         class="aviso-conta-fixa flex items-start gap-3 rounded-xl bg-aviso-suave px-4 py-3 text-sm text-aviso-texto"
       >
@@ -119,7 +121,7 @@ const chip =
 
       <template v-else>
         <section
-          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-borda bg-white p-4 px-6"
+          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-borda bg-white p-4 md:px-6"
         >
           <div class="flex items-center gap-4">
             <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
@@ -174,52 +176,64 @@ const chip =
           </div>
         </section>
 
-        <div class="overflow-x-auto rounded-2xl border border-borda bg-white px-6 py-3">
-          <table class="w-full text-left text-sm">
-            <thead class="text-xs text-texto-suave">
-              <tr class="border-b border-borda">
-                <th scope="col" class="py-3 pr-3"><span class="sr-only">Selecionar</span></th>
-                <th scope="col" class="py-3 pr-3">Importar</th>
-                <th scope="col" class="py-3 pr-3">Data</th>
-                <th scope="col" class="py-3 pr-3">Lançamento</th>
-                <th scope="col" class="py-3 pr-3">Categoria</th>
-                <th scope="col" class="py-3 pr-3">Parcela</th>
-                <th scope="col" class="py-3 pr-3 text-right">Valor</th>
-                <th scope="col" class="py-3 text-right">Divisão</th>
+        <!-- Oito colunas não cabem abaixo do computador: cada item vira um cartão -->
+        <div
+          class="rounded-2xl border-borda lg:overflow-x-auto lg:border lg:bg-white lg:px-6 lg:py-3"
+        >
+          <table class="w-full text-left text-sm max-lg:block" role="table">
+            <thead class="text-xs text-texto-suave max-lg:sr-only" role="rowgroup">
+              <tr class="border-b border-borda" role="row">
+                <th role="columnheader" scope="col" class="py-3 pr-3"><span class="sr-only">Selecionar</span></th>
+                <th role="columnheader" scope="col" class="py-3 pr-3">Importar</th>
+                <th role="columnheader" scope="col" class="py-3 pr-3">Data</th>
+                <th role="columnheader" scope="col" class="py-3 pr-3">Lançamento</th>
+                <th role="columnheader" scope="col" class="py-3 pr-3">Categoria</th>
+                <th role="columnheader" scope="col" class="py-3 pr-3">Parcela</th>
+                <th role="columnheader" scope="col" class="py-3 pr-3 text-right">Valor</th>
+                <th role="columnheader" scope="col" class="py-3 text-right">Divisão</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-borda">
+            <tbody class="divide-y divide-borda max-lg:grid max-lg:grid-cols-1 max-lg:gap-3 max-lg:divide-y-0 md:max-lg:grid-cols-2" role="rowgroup">
               <tr
                 v-for="item in itens"
                 :key="item.chave"
-                class="item h-[4.3rem]"
-                :class="{ 'bg-fundo-suave text-texto-suave': !item.incluir }"
+                role="row"
+                class="item h-[4.3rem] max-lg:grid max-lg:h-auto max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-2 max-lg:rounded-2xl max-lg:border max-lg:border-borda max-lg:p-3"
+                :class="item.incluir ? 'max-lg:bg-white' : 'bg-fundo-suave text-texto-suave'"
               >
-                <td class="py-2 pr-3">
-                  <input
-                    v-model="item.selecionado"
-                    type="checkbox"
-                    class="selecionar size-5"
-                    :aria-label="`Selecionar ${item.descricao}`"
-                    :disabled="enviando || item.jaImportado"
-                  />
+                <td role="cell" class="py-2 pr-3 max-lg:col-start-1 max-lg:row-start-1 max-lg:p-0">
+                  <label :class="[toque, 'max-lg:justify-center']">
+                    <input
+                      v-model="item.selecionado"
+                      type="checkbox"
+                      class="selecionar size-5"
+                      :aria-label="`Selecionar ${item.descricao}`"
+                      :disabled="enviando || item.jaImportado"
+                    />
+                  </label>
                 </td>
-                <td class="py-2 pr-3">
-                  <input
-                    v-model="item.incluir"
-                    type="checkbox"
-                    class="incluir size-5"
-                    :aria-label="`Importar ${item.descricao}`"
-                    :disabled="enviando || item.jaImportado"
-                  />
+                <td role="cell" class="py-2 pr-3 max-lg:col-span-2 max-lg:col-start-1 max-lg:row-start-3 max-lg:p-0">
+                  <label :class="[toque, 'gap-2 max-lg:px-3']">
+                    <input
+                      v-model="item.incluir"
+                      type="checkbox"
+                      class="incluir size-5"
+                      :aria-label="`Importar ${item.descricao}`"
+                      :disabled="enviando || item.jaImportado"
+                    />
+                    <span class="font-semibold lg:hidden" aria-hidden="true">Importar</span>
+                  </label>
                 </td>
                 <td
-                  class="py-2 pr-3 text-[13px] whitespace-nowrap tabular-nums"
+                  role="cell"
+                  class="py-2 pr-3 text-[13px] whitespace-nowrap tabular-nums max-lg:col-start-2 max-lg:row-start-2 max-lg:p-0"
                   :title="dataCompleta(item.data)"
                 >
-                  {{ dataCurta(item.data) }}
+                  <span class="max-lg:hidden">{{ dataCurta(item.data) }}</span>
+                  <!-- No telefone não há como passar o mouse para ver o ano -->
+                  <span class="lg:hidden">{{ dataCompleta(item.data) }}</span>
                 </td>
-                <td class="py-2 pr-3">
+                <td role="cell" class="py-2 pr-3 max-lg:col-start-2 max-lg:row-start-1 max-lg:p-0">
                   <span class="descricao font-semibold break-words">{{ item.descricao }}</span>
                   <span class="flex flex-wrap gap-1 text-xs font-semibold">
                     <span
@@ -243,7 +257,10 @@ const chip =
                     </span>
                   </span>
                 </td>
-                <td class="py-2 pr-3">
+                <td
+                  role="cell"
+                  class="py-2 pr-3 max-lg:col-start-3 max-lg:row-start-3 max-lg:justify-self-end max-lg:p-0 max-lg:text-[13px]"
+                >
                   <span class="flex items-center gap-1.5">
                     <IconeMaterial
                       :nome="iconeDaCategoria(item.categoria)"
@@ -252,17 +269,24 @@ const chip =
                     {{ item.categoria }}
                   </span>
                 </td>
-                <td class="py-2 pr-3 text-[13px] whitespace-nowrap tabular-nums">
+                <td
+                  role="cell"
+                  class="py-2 pr-3 text-[13px] whitespace-nowrap tabular-nums max-lg:col-start-3 max-lg:row-start-2 max-lg:p-0 max-lg:text-right max-lg:data-parcelada:before:content-['Parcela_']"
+                  :data-parcelada="item.parcela ? '' : undefined"
+                >
                   {{ item.parcela ? `${item.parcela.numero}/${item.parcela.total}` : 'À vista' }}
                 </td>
-                <td class="py-2 pr-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                <td
+                  role="cell"
+                  class="py-2 pr-3 text-right font-semibold whitespace-nowrap tabular-nums max-lg:col-start-3 max-lg:row-start-1 max-lg:p-0"
+                >
                   {{ formatarCentavos(item.valor) }}
                 </td>
-                <td class="py-2 text-right">
+                <td role="cell" class="py-2 text-right max-lg:col-span-3 max-lg:row-start-5 max-lg:p-0 max-lg:text-left">
                   <span v-if="item.jaImportado" class="text-xs">Não será importado de novo</span>
                   <fieldset v-else :disabled="enviando">
                     <legend class="sr-only">Divisão de {{ item.descricao }}</legend>
-                    <div class="flex justify-end gap-1">
+                    <div class="flex justify-end gap-1 max-lg:grid max-lg:grid-cols-2">
                       <label
                         v-for="opcao in opcoes"
                         :key="opcao.tipo"
@@ -293,12 +317,14 @@ const chip =
       </template>
     </div>
 
-    <footer class="sticky bottom-0 border-t border-borda bg-white px-8 py-4">
+    <footer
+      class="sticky bottom-[var(--altura-menu)] z-10 border-t border-borda bg-white px-4 py-3 md:px-8 md:py-4"
+    >
       <p v-if="erro" class="mb-3 rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
         {{ erro }}
       </p>
-      <div class="flex items-center justify-between gap-4">
-        <div class="totais flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1" role="status">
+      <div class="flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch max-md:gap-2">
+        <div class="totais flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 max-md:justify-between max-md:gap-x-2" role="status">
           <p
             v-for="pessoa in ['dono', 'outra'] as const"
             :key="pessoa"
@@ -311,11 +337,11 @@ const chip =
               <IconeMaterial nome="person" class="!size-3.5" />
               {{ nomeDe(membros, pessoa) }}
             </span>
-            <span :class="`parte-${pessoa} font-titulo text-xl font-semibold tabular-nums`">
+            <span :class="`parte-${pessoa} font-titulo text-base md:text-xl font-semibold tabular-nums`">
               {{ formatarCentavos(partes[pessoa]) }}
             </span>
           </p>
-          <p class="total text-[13px] text-texto-suave tabular-nums">
+          <p class="total text-[13px] text-texto-suave tabular-nums max-md:w-full max-md:text-xs">
             A importar: {{ incluidos.length }} {{ incluidos.length === 1 ? 'item' : 'itens' }},
             {{ formatarCentavos(totalIncluido) }}
             <span class="block">Total da fatura: {{ formatarCentavos(totalDaFatura) }}</span>

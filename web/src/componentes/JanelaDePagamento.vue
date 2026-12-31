@@ -5,7 +5,14 @@ import type { ErroDaApi } from '../api'
 import { hoje, mensagemComCampos } from '../lancamentos/textos'
 import { lerReais, paraCampo } from '../lancamentos/valores'
 import { useSessao } from '../stores/sessao'
-import { botaoPrincipal, botaoSecundario, campo, rotulo } from './botoes'
+import {
+  botaoPrincipal,
+  botaoSecundario,
+  botoesDaJanela,
+  campo,
+  rodapeDaJanela,
+  rotulo,
+} from './botoes'
 import CampoDeValor from './CampoDeValor.vue'
 import IconeMaterial from './IconeMaterial.vue'
 import JanelaModal from './JanelaModal.vue'
@@ -76,17 +83,19 @@ async function registrar() {
         Data do pagamento
         <input id="data-do-pagamento" v-model="data" type="date" :max="hoje()" :class="campo" />
       </label>
-      <p v-if="erro" class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
-        {{ erro }}
-      </p>
-      <div class="flex justify-end gap-3 border-t border-borda pt-4">
-        <button type="button" :class="botaoSecundario" :disabled="enviando" @click="emit('fechar')">
-          Cancelar
-        </button>
-        <button type="submit" :class="botaoPrincipal" :disabled="enviando">
-          <IconeMaterial nome="check" />
-          {{ enviando ? 'Registrando...' : 'Registrar' }}
-        </button>
+      <div :class="[rodapeDaJanela, 'flex flex-col gap-5']">
+        <p v-if="erro" class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
+          {{ erro }}
+        </p>
+        <div :class="[botoesDaJanela, 'border-t border-borda pt-4']">
+          <button type="button" :class="botaoSecundario" :disabled="enviando" @click="emit('fechar')">
+            Cancelar
+          </button>
+          <button type="submit" :class="botaoPrincipal" :disabled="enviando">
+            <IconeMaterial nome="check" />
+            {{ enviando ? 'Registrando...' : 'Registrar' }}
+          </button>
+        </div>
       </div>
     </form>
   </JanelaModal>

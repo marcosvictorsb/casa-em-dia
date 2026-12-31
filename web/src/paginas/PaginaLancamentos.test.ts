@@ -369,6 +369,40 @@ describe('PaginaLancamentos', () => {
     expect(tela.find('dialog form').exists()).toBe(true)
   })
 
+  describe('no telefone', () => {
+    it('os filtros abrem por um botão que diz qual está valendo', async () => {
+      simularApi(base())
+      const { tela } = await abrir('/lancamentos')
+      const abrirFiltros = tela.get('.abrir-filtros')
+      expect(abrirFiltros.attributes('aria-expanded')).toBe('false')
+      expect(tela.get('#filtros').classes()).toContain('max-md:hidden')
+
+      await abrirFiltros.trigger('click')
+      expect(abrirFiltros.attributes('aria-expanded')).toBe('true')
+      expect(tela.get('#filtros').classes()).not.toContain('max-md:hidden')
+
+      await botao(tela, 'Só meus').trigger('click')
+      expect(abrirFiltros.text()).toBe('Filtros: Só meus')
+    })
+
+    it('o modo Selecionar mostra as caixas e a barra, e cancelar limpa', async () => {
+      simularApi(base())
+      const { tela } = await abrir('/lancamentos')
+      const barra = () => tela.get('.barra-de-selecao').classes()
+      expect(barra()).toContain('max-md:hidden')
+
+      await tela.get('.modo-selecao').trigger('click')
+      expect(barra()).not.toContain('max-md:hidden')
+      // O botão flutuante sai da frente da barra
+      expect(tela.get('.novo-gasto').classes()).toContain('max-md:hidden')
+
+      await tela.get('.selecionar-todos').setValue(true)
+      await tela.get('.modo-selecao').trigger('click')
+      expect(barra()).toContain('max-md:hidden')
+      expect(tela.find('.excluir-selecionados').exists()).toBe(false)
+    })
+  })
+
   describe('exclusão em lote', () => {
     const lote = [
       gasto({ id: 1, valor: 10010 }),

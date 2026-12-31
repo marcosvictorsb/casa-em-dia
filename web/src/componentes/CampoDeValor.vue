@@ -5,7 +5,7 @@ const texto = defineModel<string>({ required: true })
 
 <template>
   <label
-    class="flex flex-col gap-1 rounded-2xl border border-borda bg-fundo-suave px-6 py-4 focus-within:border-primaria focus-within:outline-2 focus-within:outline-primaria"
+    class="flex flex-col gap-1 rounded-2xl border border-borda bg-fundo-suave px-4 py-4 md:px-6 focus-within:border-primaria focus-within:outline-2 focus-within:outline-primaria"
   >
     <span class="text-xs font-semibold text-texto-suave">{{ rotulo }}</span>
     <span class="flex items-baseline gap-2">

@@ -80,7 +80,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
     </template>
   </BarraSuperior>
 
-  <div class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-4 p-4 max-md:pb-24 md:gap-6 md:p-8">
     <p v-if="aviso" class="aviso rounded-xl bg-aviso-suave px-4 py-3 text-sm" role="alert">
       {{ aviso }}
     </p>
@@ -95,7 +95,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
     <template v-else>
       <AvisoDePrevisao v-if="dados.previsao" :mes="dados.mes" />
 
-      <section :class="[cartao, 'destaque p-8']">
+      <section :class="[cartao, 'destaque p-4 md:p-8']">
         <div class="flex flex-wrap items-start justify-between gap-6">
           <div>
             <div class="flex flex-wrap items-center gap-2">
@@ -107,7 +107,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
                 <SeloDaPessoa :pessoa="dados.saldo.para!">{{ nome(dados.saldo.para!) }}</SeloDaPessoa>
               </span>
             </div>
-            <p class="frase my-3 font-titulo text-4xl font-bold tabular-nums">
+            <p class="frase my-3 font-titulo text-3xl font-bold tabular-nums md:text-4xl">
               {{
                 !dados.saldo.quitado
                   ? fraseDoSaldo(dados.saldo, eu, membros, dados.previsao)
@@ -120,7 +120,7 @@ const cartao = 'rounded-2xl border border-borda bg-white'
               {{ explicacaoDoSaldo(dados, membros) }}
             </p>
           </div>
-          <div class="w-72 rounded-xl border border-borda bg-fundo-suave p-6 text-[13px]">
+          <div class="w-full rounded-xl border border-borda bg-fundo-suave p-4 text-[13px] md:w-72 md:p-6">
             <h2 class="mb-2 font-sans text-xs font-semibold text-texto-suave">Resumo da conta</h2>
             <dl class="tabular-nums">
               <div v-for="linha in conta" :key="linha.rotulo" class="flex justify-between gap-4">
@@ -145,13 +145,13 @@ const cartao = 'rounded-2xl border border-borda bg-white'
         </p>
         <div v-else-if="!dados.saldo.quitado" class="mt-6 border-t border-borda pt-4">
           <div v-if="dados.podeMarcarComoPago" class="flex flex-wrap gap-4">
-            <button type="button" :class="[botaoPrincipal, 'pagar-tudo']" @click="pagando = 'total'">
+            <button type="button" :class="[botaoPrincipal, 'pagar-tudo max-md:w-full']" @click="pagando = 'total'">
               <IconeMaterial nome="check_circle" class="!size-5" />
               Marcar como pago
             </button>
             <button
               type="button"
-              :class="[botaoSecundario, 'pagar-parte']"
+              :class="[botaoSecundario, 'pagar-parte max-md:w-full']"
               @click="pagando = 'parcial'"
             >
               <IconeMaterial nome="payments" class="!size-5" />
@@ -189,26 +189,45 @@ const cartao = 'rounded-2xl border border-borda bg-white'
         <p v-if="!dados.pagamentos.length" :class="[cartao, 'p-6 text-sm text-texto-suave']">
           Nenhum pagamento registrado neste mês.
         </p>
-        <div v-else :class="[cartao, 'px-6 py-2']">
-          <table class="w-full text-sm">
-            <thead class="border-b border-borda text-left text-xs text-texto-suave">
-              <tr>
-                <th class="py-2 font-semibold">Data</th>
-                <th class="py-2 font-semibold">Quem passou</th>
-                <th class="py-2 text-right font-semibold">Valor</th>
-                <th class="py-2 text-right font-semibold"><span class="sr-only">Ações</span></th>
+        <div v-else :class="[cartao, 'px-4 py-2 md:px-6']">
+          <table class="w-full text-sm max-md:block" role="table">
+            <thead
+              class="border-b border-borda text-left text-xs text-texto-suave max-md:sr-only"
+              role="rowgroup"
+            >
+              <tr role="row">
+                <th role="columnheader" class="py-2 font-semibold">Data</th>
+                <th role="columnheader" class="py-2 font-semibold">Quem passou</th>
+                <th role="columnheader" class="py-2 text-right font-semibold">Valor</th>
+                <th role="columnheader" class="py-2 text-right font-semibold"><span class="sr-only">Ações</span></th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-borda">
-              <tr v-for="pagamento in dados.pagamentos" :key="pagamento.id">
-                <td class="py-3 tabular-nums">{{ dataCompleta(pagamento.data) }}</td>
-                <td class="py-3">
+            <tbody class="divide-y divide-borda max-md:block" role="rowgroup">
+              <tr
+                v-for="pagamento in dados.pagamentos"
+                :key="pagamento.id"
+                role="row"
+                class="max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+              >
+                <td
+                  role="cell"
+                  class="py-3 tabular-nums max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-texto-suave"
+                >
+                  {{ dataCompleta(pagamento.data) }}
+                </td>
+                <td role="cell" class="py-3 max-md:col-start-1 max-md:row-start-1 max-md:p-0">
                   {{ nome(pagamento.de) }} para {{ nome(outraPessoa(pagamento.de)) }}
                 </td>
-                <td class="py-3 text-right font-semibold tabular-nums">
+                <td
+                  role="cell"
+                  class="py-3 text-right font-semibold tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:p-0"
+                >
                   {{ formatarCentavos(pagamento.valor) }}
                 </td>
-                <td class="h-14 py-2 text-right">
+                <td
+                  role="cell"
+                  class="h-14 py-2 text-right max-md:col-start-2 max-md:row-start-2 max-md:h-auto max-md:p-0"
+                >
                   <button
                     v-if="pagamento.podeDesfazer"
                     type="button"

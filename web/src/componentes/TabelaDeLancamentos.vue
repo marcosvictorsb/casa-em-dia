@@ -15,6 +15,8 @@ defineProps<{
   percentualDono: number
   /** Ids marcados para a exclusão em lote. */
   selecionados: ReadonlySet<number | string>
+  /** No telefone, as caixas só aparecem neste modo. */
+  selecionando?: boolean
 }>()
 defineEmits<{
   editar: [Lancamento]
@@ -23,46 +25,71 @@ defineEmits<{
 }>()
 
 const acao =
-  'inline-flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria'
+  'inline-flex max-lg:size-11 size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria'
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-2xl border border-borda bg-white px-6 py-3">
-    <table class="w-full text-left text-sm">
-      <thead class="text-xs text-texto-suave">
-        <tr class="border-b border-borda">
-          <th v-if="lancamentos.some(podeSelecionar)" scope="col" class="w-10 py-3 pr-3">
+  <!-- No telefone cada linha vira um cartão. Os papéis mantêm a tabela para o leitor de tela -->
+  <div
+    class="rounded-2xl border-borda md:overflow-x-auto md:border md:bg-white md:px-2 md:py-3 lg:px-6"
+  >
+    <table class="w-full text-left text-sm max-md:block" role="table">
+      <thead class="text-xs text-texto-suave max-md:sr-only" role="rowgroup">
+        <tr class="border-b border-borda" role="row">
+          <th role="columnheader" v-if="lancamentos.some(podeSelecionar)" scope="col" class="w-10 py-3 pr-3 md:max-lg:pr-1.5">
             <span class="sr-only">Seleção</span>
           </th>
-          <th scope="col" class="py-3 pr-3">Data</th>
-          <th scope="col" class="py-3 pr-3">Descrição</th>
-          <th scope="col" class="py-3 pr-3">Categoria</th>
-          <th scope="col" class="py-3 pr-3">Forma de pagamento</th>
-          <th scope="col" class="py-3 pr-3 text-right">Valor total</th>
-          <th scope="col" class="py-3 pr-3 text-right">Divisão</th>
-          <th scope="col" class="py-3 pr-3 text-right">Minha parte</th>
-          <th scope="col" class="py-3 text-right">Ações</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Data</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Descrição</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Categoria</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Forma de pagamento</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Valor total</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Divisão</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Minha parte</th>
+          <th role="columnheader" scope="col" class="py-3 text-right">Ações</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-borda">
-        <tr v-for="item in lancamentos" :key="item.id" class="h-[4.7rem]">
-          <td v-if="lancamentos.some(podeSelecionar)" class="py-3 pr-3">
-            <input
+      <tbody class="divide-y divide-borda max-md:flex max-md:flex-col max-md:gap-3 max-md:divide-y-0" role="rowgroup">
+        <tr
+          v-for="item in lancamentos"
+          :key="item.id"
+          role="row"
+          class="h-[4.7rem] max-md:grid max-md:h-auto max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:content-start max-md:gap-y-1 max-md:rounded-2xl max-md:border max-md:border-borda max-md:bg-white max-md:p-4"
+        >
+          <td
+            v-if="lancamentos.some(podeSelecionar)"
+            role="cell"
+            class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-1 max-md:row-span-4 max-md:row-start-1 max-md:py-0"
+            :class="!selecionando && 'max-md:hidden'"
+          >
+            <label
               v-if="podeSelecionar(item)"
-              type="checkbox"
-              class="selecionar size-5 cursor-pointer accent-primaria"
-              :checked="selecionados.has(item.id)"
-              :aria-label="`Selecionar ${item.descricao}, ${formatarCentavos(item.valor)}, ${dataCurta(item.data)}`"
-              @change="$emit('marcar', item, ($event.target as HTMLInputElement).checked)"
-            />
+              class="max-lg:flex max-lg:size-11 max-lg:cursor-pointer max-lg:items-center max-lg:justify-center"
+            >
+              <input
+                type="checkbox"
+                class="selecionar size-5 cursor-pointer accent-primaria"
+                :checked="selecionados.has(item.id)"
+                :aria-label="`Selecionar ${item.descricao}, ${formatarCentavos(item.valor)}, ${dataCurta(item.data)}`"
+                @change="$emit('marcar', item, ($event.target as HTMLInputElement).checked)"
+              />
+            </label>
           </td>
-          <td class="py-3 pr-3 text-[13px] whitespace-nowrap text-texto-suave tabular-nums">
+          <td
+            role="cell"
+            class="py-3 pr-3 md:max-lg:pr-1.5 text-[13px] whitespace-nowrap text-texto-suave tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0"
+          >
             {{ dataCurta(item.data) }}
           </td>
-          <td class="py-3 pr-3">
+          <td role="cell" class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-2 max-md:row-start-1 max-md:p-0 max-md:pr-3">
             <div class="flex flex-wrap items-center gap-x-2">
               <IconeMaterial v-if="ehPrivado(item, eu, percentualDono)" nome="lock" />
-              <span class="descricao font-semibold break-words">{{ item.descricao }}</span>
+              <span
+                class="descricao font-semibold break-words"
+                :class="ehPrivado(item, eu, percentualDono) && 'max-md:max-w-[calc(100%-1.5rem)]'"
+              >
+                {{ item.descricao }}
+              </span>
               <span
                 v-if="item.contaFixa"
                 class="selo-fixa rounded-md bg-fundo-medio px-2 text-xs font-semibold"
@@ -78,22 +105,31 @@ const acao =
               </template>
             </span>
           </td>
-          <td class="py-3 pr-3">
-            <span class="flex items-center gap-1.5">
+          <td
+            role="cell"
+            class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-2 max-md:row-start-3 max-md:p-0 max-md:text-[13px] max-md:text-texto-suave"
+          >
+            <span class="flex items-center gap-1.5 md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-0">
               <IconeMaterial :nome="iconeDaCategoria(item.categoria)" class="!size-5 text-primaria" />
               {{ item.categoria }}
             </span>
           </td>
-          <td class="py-3 pr-3 text-[13px] text-texto-suave">
-            <span class="flex items-center gap-1.5">
+          <td
+            role="cell"
+            class="py-3 pr-3 md:max-lg:pr-1.5 text-[13px] text-texto-suave max-md:col-start-2 max-md:row-start-4 max-md:p-0"
+          >
+            <span class="flex items-center gap-1.5 md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-0">
               <IconeMaterial :nome="ICONES_DAS_FORMAS[item.formaPagamento]" />
               {{ FORMAS[item.formaPagamento] }}
             </span>
           </td>
-          <td class="py-3 pr-3 text-right font-semibold whitespace-nowrap tabular-nums">
+          <td
+            role="cell"
+            class="py-3 pr-3 md:max-lg:pr-1.5 text-right font-semibold whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-start-1 max-md:p-0 max-md:text-lg"
+          >
             {{ formatarCentavos(item.valor) }}
           </td>
-          <td class="py-3 pr-3 text-right">
+          <td role="cell" class="py-3 pr-3 md:max-lg:pr-1.5 text-right max-md:col-start-3 max-md:row-start-2 max-md:p-0">
             <SeloDaDivisao
               :divisao="item.divisao"
               :eu="eu"
@@ -101,7 +137,10 @@ const acao =
               :percentual-dono="percentualDono"
             />
           </td>
-          <td class="minha-parte py-3 pr-3 text-right whitespace-nowrap tabular-nums">
+          <td
+            role="cell"
+            class="minha-parte py-3 pr-3 md:max-lg:pr-1.5 text-right whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-span-2 max-md:row-start-3 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-texto-suave max-md:before:content-['Minha_parte']"
+          >
             <span class="block font-semibold">
               {{ formatarCentavos(minhaParte(item, eu, percentualDono).valor) }}
             </span>
@@ -109,8 +148,13 @@ const acao =
               {{ minhaParte(item, eu, percentualDono).percentual }}%
             </span>
           </td>
-          <td class="py-3 text-right whitespace-nowrap">
-            <template v-if="item.podeEditar">
+          <td
+            role="cell"
+            class="py-3 text-right whitespace-nowrap max-md:col-span-3 max-md:col-start-1 max-md:row-start-5 max-md:p-0"
+            :class="selecionando && 'max-md:hidden'"
+          >
+            <!-- No tablet as ações ficam uma sobre a outra, para economizar largura -->
+            <div v-if="item.podeEditar" class="md:max-lg:flex md:max-lg:flex-col md:max-lg:items-end max-lg:max-md:block">
               <button
                 type="button"
                 :class="[acao, 'text-primaria']"
@@ -129,8 +173,8 @@ const acao =
               >
                 <IconeMaterial nome="delete" class="!size-5" />
               </button>
-            </template>
-            <span v-else class="inline-block w-20 text-xs whitespace-normal text-texto-suave">
+            </div>
+            <span v-else class="inline-block w-20 md:max-lg:w-16 text-xs whitespace-normal text-texto-suave max-md:w-auto">
               {{ item.previsto ? 'Disponível quando o mês chegar' : 'Só quem pagou altera' }}
             </span>
           </td>

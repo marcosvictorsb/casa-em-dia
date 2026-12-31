@@ -35,14 +35,14 @@ function selecionado(evento: Event) {
 </script>
 
 <template>
-  <div class="p-8">
+  <div class="p-4 md:p-8">
     <form
-      class="mx-auto flex max-w-2xl flex-col gap-8 rounded-2xl border border-borda bg-white p-8"
+      class="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl border border-borda bg-white p-4 md:gap-8 md:p-8"
       novalidate
       @submit.prevent="$emit('continuar')"
     >
       <div>
-        <h2 class="text-[26px] font-semibold">Envie o arquivo CSV da fatura</h2>
+        <h2 class="font-semibold max-md:text-xl md:text-[26px]">Envie o arquivo CSV da fatura</h2>
         <p class="mt-1 text-sm text-texto-suave">
           Os itens começam como "Só meu", portanto privados, a não ser quando a mesma loja já foi
           marcada de outra forma. Revise tudo antes de dividir com
@@ -74,18 +74,25 @@ function selecionado(evento: Event) {
       <div>
         <p class="mb-2 text-sm font-semibold">Arquivo CSV do Banco Inter</p>
         <label
-          class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-8 text-center has-focus-visible:outline-2 has-focus-visible:outline-primaria"
+          class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-4 md:p-8 text-center has-focus-visible:outline-2 has-focus-visible:outline-primaria"
           :class="arrastando ? 'border-primaria bg-primaria-suave' : 'border-borda bg-fundo-suave'"
           @dragover.prevent="arrastando = !enviando"
           @dragleave="arrastando = false"
           @drop.prevent="!enviando && soltar($event)"
         >
           <IconeMaterial nome="upload_file" class="!size-8 text-primaria" />
-          <span class="arquivo-escolhido text-sm font-semibold break-all">
+          <span
+            class="arquivo-escolhido text-sm font-semibold break-all max-md:flex max-md:min-h-11 max-md:w-full max-md:items-center max-md:justify-center max-md:rounded-xl max-md:border max-md:border-primaria max-md:bg-white max-md:px-3 max-md:py-2 max-md:text-primaria"
+          >
             {{ arquivo ? `${arquivo.name} selecionado` : 'Escolher arquivo' }}
           </span>
-          <span class="text-[13px] text-texto-suave">
+          <span class="text-[13px] text-texto-suave max-md:hidden">
             {{ arquivo ? 'Clique para trocar ou arraste outro' : 'Clique ou arraste o' }}
+            arquivo .csv exportado do app do banco
+          </span>
+          <!-- No telefone não há como arrastar -->
+          <span class="text-[13px] text-texto-suave md:hidden">
+            {{ arquivo ? 'Toque para trocar o' : 'Toque para escolher o' }}
             arquivo .csv exportado do app do banco
           </span>
           <input
@@ -102,7 +109,7 @@ function selecionado(evento: Event) {
         {{ erro }}
       </p>
 
-      <div class="flex justify-between gap-3 border-t border-borda pt-4">
+      <div class="flex justify-between gap-3 border-t border-borda pt-4 max-md:flex-col-reverse">
         <button
           type="button"
           :class="botaoSecundario"

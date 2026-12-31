@@ -55,3 +55,4 @@ Detalhes em `TAREFA_10.md`.
 - [ ] **12. Publicar o app.** Falta decidir: computador com Tailscale ou VPS (ver `HOSPEDAGEM.md`).
 - [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
+- [~] **13. Layout responsivo** (`frontend`): uso no telefone, ver `RESPONSIVO.md`. Falta o teste no aparelho.

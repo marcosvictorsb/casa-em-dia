@@ -27,7 +27,7 @@ const { mes, eu, membros, dados, erro, carregar } = useDadosDoMes(async (pedido)
     <SeletorDeMes v-model="mes" />
   </BarraSuperior>
 
-  <div class="p-8">
+  <div class="p-4 md:p-8">
     <EstadoDaTela
       v-if="erro || !dados"
       :erro="erro"
@@ -35,7 +35,7 @@ const { mes, eu, membros, dados, erro, carregar } = useDadosDoMes(async (pedido)
       @tentar="carregar"
     />
     <!-- A chave descarta o que foi digitado ao trocar de mês -->
-    <div v-else :key="dados.mes" class="grid grid-cols-[3fr_2fr] items-start gap-6">
+    <div v-else :key="dados.mes" class="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-[3fr_2fr]">
       <PercentualDoMes :dados="dados.percentual" :membros="membros" @mudou="carregar" />
       <MeuSalario
         :mes="dados.mes"
@@ -46,6 +46,6 @@ const { mes, eu, membros, dados, erro, carregar } = useDadosDoMes(async (pedido)
       <MinhasReservas :mes="dados.mes" :reservas="dados.reservas" @mudou="carregar" />
     </div>
     <!-- Não depende do mês: fica fora, para não perder o que foi digitado -->
-    <TrocarSenha class="mt-6" />
+    <TrocarSenha class="mt-4 md:mt-6" />
   </div>
 </template>

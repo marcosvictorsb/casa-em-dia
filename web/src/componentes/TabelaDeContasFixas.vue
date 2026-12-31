@@ -24,26 +24,32 @@ defineProps<{
 defineEmits<{ editar: [ContaFixa]; desativar: [ContaFixa]; reativar: [ContaFixa] }>()
 
 const acao =
-  'inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-borda hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria disabled:cursor-wait disabled:opacity-60'
+  'inline-flex max-lg:size-11 size-10 cursor-pointer items-center justify-center rounded-xl border border-borda hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria disabled:cursor-wait disabled:opacity-60'
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full text-left text-sm">
-      <thead class="text-xs text-texto-suave">
-        <tr class="border-b border-borda">
-          <th scope="col" class="py-3 pr-3">Conta</th>
-          <th scope="col" class="py-3 pr-3">Quem paga</th>
-          <th scope="col" class="py-3 pr-3">Divisão</th>
-          <th scope="col" class="py-3 pr-3 text-right">Minha parte</th>
-          <th scope="col" class="py-3 pr-3 text-right">Valor por mês</th>
-          <th scope="col" class="py-3 pr-3">Situação</th>
-          <th scope="col" class="py-3 text-right">Ações</th>
+  <!-- No telefone cada linha vira um cartão -->
+  <div class="md:overflow-x-auto">
+    <table class="w-full text-left text-sm max-md:block" role="table">
+      <thead class="text-xs text-texto-suave max-md:sr-only" role="rowgroup">
+        <tr class="border-b border-borda" role="row">
+          <th role="columnheader" scope="col" class="py-3 pr-3">Conta</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3">Quem paga</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3">Divisão</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 text-right">Minha parte</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 text-right">Valor por mês</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3">Situação</th>
+          <th role="columnheader" scope="col" class="py-3 text-right">Ações</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-borda">
-        <tr v-for="conta in contas" :key="conta.id" class="h-[4.7rem]">
-          <td class="py-3 pr-3">
+      <tbody class="divide-y divide-borda max-md:flex max-md:flex-col max-md:gap-3 max-md:divide-y-0" role="rowgroup">
+        <tr
+          v-for="conta in contas"
+          :key="conta.id"
+          role="row"
+          class="h-[4.7rem] max-md:grid max-md:h-auto max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:rounded-2xl max-md:border max-md:border-borda max-md:bg-white max-md:p-4"
+        >
+          <td role="cell" class="py-3 pr-3 max-md:col-start-1 max-md:row-start-1 max-md:self-start max-md:p-0">
             <span class="block font-semibold break-words">{{ conta.descricao }}</span>
             <span class="mt-0.5 block text-[13px] text-texto-suave">
               Dia {{ conta.diaVencimento }} · {{ FORMAS[conta.formaPagamento] }} ·
@@ -60,7 +66,7 @@ const acao =
               Privado, só você vê
             </span>
           </td>
-          <td class="py-3 pr-3">
+          <td role="cell" class="py-3 pr-3 max-md:col-start-1 max-md:row-start-2 max-md:p-0">
             <span
               class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold"
               :class="CORES_DA_PESSOA[conta.pagoPor]"
@@ -69,7 +75,10 @@ const acao =
               {{ nomeDe(membros, conta.pagoPor) }}
             </span>
           </td>
-          <td class="py-3 pr-3">
+          <td
+            role="cell"
+            class="py-3 pr-3 max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end max-md:p-0"
+          >
             <SeloDaDivisao
               :divisao="conta.divisao"
               :eu="eu"
@@ -77,16 +86,22 @@ const acao =
               :percentual-dono="percentualDono"
             />
           </td>
-          <td class="minha-parte py-3 pr-3 text-right whitespace-nowrap tabular-nums">
+          <td
+            role="cell"
+            class="minha-parte py-3 pr-3 text-right whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-3 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-texto-suave max-md:before:content-['Minha_parte']"
+          >
             <span class="block font-semibold">{{ formatarCentavos(conta.minhaParte) }}</span>
             <span class="text-[13px] text-texto-suave">
               {{ minhaParte(conta, eu, percentualDono).percentual }}%
             </span>
           </td>
-          <td class="py-3 pr-3 text-right font-semibold whitespace-nowrap tabular-nums">
+          <td
+            role="cell"
+            class="py-3 pr-3 text-right font-semibold whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:self-start max-md:p-0 max-md:text-lg"
+          >
             {{ formatarCentavos(conta.valor) }}
           </td>
-          <td class="situacao py-3 pr-3">
+          <td role="cell" class="situacao py-3 pr-3 max-md:col-start-1 max-md:row-start-3 max-md:p-0">
             <span
               class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold"
               :class="
@@ -99,8 +114,11 @@ const acao =
               {{ conta.ativa ? 'Ativa' : 'Inativa' }}
             </span>
           </td>
-          <td class="py-3 text-right whitespace-nowrap">
-            <div v-if="conta.podeEditar" class="flex justify-end gap-1">
+          <td
+            role="cell"
+            class="py-3 text-right whitespace-nowrap max-md:col-span-2 max-md:row-start-4 max-md:p-0"
+          >
+            <div v-if="conta.podeEditar" class="flex justify-end gap-1 max-md:gap-2">
               <button
                 type="button"
                 :class="[acao, 'text-primaria']"
@@ -136,7 +154,7 @@ const acao =
                 </span>
               </button>
             </div>
-            <span v-else class="inline-block w-20 text-xs whitespace-normal text-texto-suave">
+            <span v-else class="inline-block w-20 text-xs whitespace-normal text-texto-suave max-md:w-auto">
               Só quem paga altera
             </span>
           </td>

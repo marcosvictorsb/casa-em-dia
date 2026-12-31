@@ -26,11 +26,13 @@ function fechar() {
   <dialog
     ref="janela"
     :aria-labelledby="idDoTitulo"
-    class="m-auto max-h-[92vh] w-[min(42rem,92vw)] overflow-y-auto rounded-2xl border border-borda bg-white p-8 text-texto backdrop:bg-texto/40"
+    class="m-auto max-h-[92vh] w-[min(42rem,92vw)] overflow-y-auto rounded-2xl border border-borda bg-white p-8 text-texto backdrop:bg-texto/40 max-md:m-0 max-md:h-dvh max-md:max-h-dvh max-md:w-full max-md:max-w-full max-md:flex-col max-md:rounded-none max-md:border-0 max-md:px-4 max-md:py-0 max-md:open:flex"
     @cancel.prevent="fechar"
     @close="emit('fechar')"
   >
-    <header class="mb-6 flex items-center justify-between gap-4">
+    <header
+      class="mb-6 flex items-center justify-between gap-4 max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:mb-4 max-md:shrink-0 max-md:border-b max-md:border-borda max-md:bg-white max-md:px-4 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-3"
+    >
       <div class="flex items-center gap-2">
         <span
           v-if="icone"
@@ -53,6 +55,9 @@ function fechar() {
         <IconeMaterial nome="close" class="!size-5" />
       </button>
     </header>
-    <slot />
+    <!-- No telefone a janela ocupa a tela: o conteúdo estica e as ações vão para o pé -->
+    <div class="max-md:flex max-md:flex-1 max-md:flex-col max-md:[&>form]:flex-1">
+      <slot />
+    </div>
   </dialog>
 </template>

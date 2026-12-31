@@ -32,11 +32,11 @@ async function enviar() {
 }
 
 const campo =
-  'min-h-11 w-full rounded-xl border border-borda bg-white px-4 py-2 text-sm focus:border-primaria focus:outline-2 focus:outline-primaria'
+  'min-h-11 w-full rounded-xl border border-borda bg-white px-4 py-2 text-base md:text-sm focus:border-primaria focus:outline-2 focus:outline-primaria'
 </script>
 
 <template>
-  <main class="flex min-h-screen flex-col items-center justify-center p-8">
+  <main class="flex min-h-screen flex-col items-center justify-center p-4 max-lg:min-h-dvh md:p-8">
     <div class="flex w-full max-w-[440px] flex-col gap-6">
       <div class="flex flex-col items-center gap-2 text-center">
         <div class="flex size-12 items-center justify-center rounded-2xl bg-primaria text-white">
@@ -46,7 +46,7 @@ const campo =
         <p class="text-sm text-texto-suave">Controle financeiro compartilhado da casa</p>
       </div>
 
-      <section class="flex flex-col gap-6 rounded-2xl border border-borda bg-white p-8">
+      <section class="flex flex-col gap-6 rounded-2xl border border-borda bg-white p-5 md:p-8">
         <div class="flex flex-col gap-1">
           <h2 class="text-xl font-semibold">Entrar na sua conta</h2>
           <p class="text-[13px] text-texto-suave">Use seu e-mail e senha individuais para acessar.</p>

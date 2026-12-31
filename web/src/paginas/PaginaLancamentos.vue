@@ -7,7 +7,15 @@ import AvisoDePrevisao from '../componentes/AvisoDePrevisao.vue'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
 import IconeMaterial from '../componentes/IconeMaterial.vue'
 import type { NomeDoIcone } from '../componentes/icones'
-import { botaoPerigo, botaoPrincipal, botaoSecundario, campo } from '../componentes/botoes'
+import {
+  botaoFlutuante,
+  botaoPerigo,
+  botaoPrincipal,
+  botaoSecundario,
+  botoesDaJanela,
+  campo,
+  rodapeDaJanela,
+} from '../componentes/botoes'
 import JanelaDeGasto from '../componentes/JanelaDeGasto.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
@@ -134,6 +142,23 @@ function marcarTodos(evento: Event) {
   for (const item of selecionaveis.value) marcar(item, checked)
 }
 
+/** Só muda algo no telefone, onde as caixas e a barra ficam escondidas fora deste modo. */
+const selecionando = ref(false)
+const modoDeSelecao = computed(
+  () => selecionaveis.value.length > 0 && (selecionando.value || selecionados.value.length > 0),
+)
+function sairDaSelecao() {
+  selecionando.value = false
+  marcados.clear()
+}
+watch(mes, () => (selecionando.value = false))
+
+/** No telefone os filtros ficam atrás de um botão. */
+const filtrosAbertos = ref(false)
+const rotuloDoFiltro = computed(
+  () => filtros.value.find((item) => item.valor === filtro.value)!.rotulo,
+)
+
 /** O que a janela de exclusão vai apagar: um lançamento ou os marcados. */
 const paraExcluir = ref<Lancamento | 'selecionados' | null>(null)
 const emLote = computed(() => paraExcluir.value === 'selecionados')
@@ -161,7 +186,7 @@ async function excluir() {
         metodo: 'POST',
         corpo: { ids: itens.map((item) => item.id) },
       })
-      marcados.clear()
+      sairDaSelecao()
     } else {
       await sessao.pedirLogado(`/api/lancamentos/${itens[0]!.id}`, { metodo: 'DELETE' })
     }
@@ -183,7 +208,7 @@ async function excluir() {
     <template #acao>
       <button
         type="button"
-        :class="[botaoPrincipal, 'novo-gasto']"
+        :class="[botaoPrincipal, botaoFlutuante, 'novo-gasto', modoDeSelecao && 'max-md:hidden']"
         :disabled="!doMes"
         @click="emEdicao = null"
       >
@@ -193,7 +218,10 @@ async function excluir() {
     </template>
   </BarraSuperior>
 
-  <div class="flex flex-col gap-6 p-8">
+  <div
+    class="flex flex-col gap-4 p-4 md:gap-6 md:p-8"
+    :class="modoDeSelecao ? 'max-md:pb-52' : 'max-md:pb-24'"
+  >
     <section v-if="erro" class="rounded-2xl bg-erro-suave p-6 text-erro">
       <p class="mb-3 text-sm" role="alert">{{ erro }}</p>
       <button type="button" :class="[botaoSecundario, 'tentar']" @click="carregar">
@@ -220,9 +248,9 @@ async function excluir() {
       </section>
 
       <template v-else>
-        <section class="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-6">
+        <section class="flex flex-col gap-3 rounded-2xl border border-borda bg-white p-4 md:gap-4 md:p-6">
           <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="relative w-full max-w-md">
+            <div class="relative w-full md:max-w-md">
               <IconeMaterial
                 nome="search"
                 class="pointer-events-none absolute top-1/2 left-3 !size-5 -translate-y-1/2 text-texto-suave"
@@ -232,17 +260,45 @@ async function excluir() {
                 type="search"
                 aria-label="Buscar por descrição ou categoria"
                 placeholder="Buscar por descrição ou categoria..."
-                :class="[campo, '!bg-fundo-suave !pl-10']"
+                :class="[campo, '!bg-fundo-suave !pl-10 max-md:placeholder:text-sm']"
               />
             </div>
-            <p class="resumo flex items-baseline gap-4" role="status">
+            <p class="resumo flex items-baseline gap-4 max-md:w-full max-md:justify-between" role="status">
               <span class="text-[13px] text-texto-suave">{{ oQueSoma }}</span>
               <span class="total-visivel font-titulo text-xl font-semibold tabular-nums">
                 {{ formatarCentavos(totalVisivel) }}
               </span>
             </p>
           </div>
-          <div class="flex flex-wrap gap-2" role="group" aria-label="Filtros">
+          <div class="flex flex-wrap gap-2 md:hidden">
+            <button
+              type="button"
+              :class="[botaoSecundario, 'abrir-filtros flex-1 !px-3 whitespace-nowrap']"
+              :aria-expanded="filtrosAbertos"
+              aria-controls="filtros"
+              @click="filtrosAbertos = !filtrosAbertos"
+            >
+              <IconeMaterial nome="filter_list" class="!size-5" />
+              Filtros: {{ rotuloDoFiltro }}
+            </button>
+            <button
+              v-if="selecionaveis.length"
+              type="button"
+              :class="[botaoSecundario, 'modo-selecao !px-3']"
+              :aria-pressed="modoDeSelecao"
+              @click="modoDeSelecao ? sairDaSelecao() : (selecionando = true)"
+            >
+              <IconeMaterial :nome="modoDeSelecao ? 'close' : 'checklist'" class="!size-5" />
+              {{ modoDeSelecao ? 'Cancelar seleção' : 'Selecionar' }}
+            </button>
+          </div>
+          <div
+            id="filtros"
+            class="flex flex-wrap gap-2"
+            :class="!filtrosAbertos && 'max-md:hidden'"
+            role="group"
+            aria-label="Filtros"
+          >
             <button
               v-for="item in filtros"
               :key="item.valor"
@@ -264,7 +320,8 @@ async function excluir() {
 
         <div
           v-if="selecionaveis.length"
-          class="barra-de-selecao sticky top-0 z-10 flex min-h-[4.25rem] flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-borda bg-white px-6 py-3"
+          class="barra-de-selecao sticky top-0 z-10 flex min-h-[4.25rem] flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-borda bg-white px-6 py-3 max-md:fixed max-md:inset-x-0 max-md:top-auto max-md:bottom-[var(--altura-menu)] max-md:z-20 max-md:gap-x-4 max-md:rounded-none max-md:border-x-0 max-md:px-4 max-md:py-2 max-md:shadow-lg"
+          :class="!modoDeSelecao && 'max-md:hidden'"
         >
           <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
             <input
@@ -286,7 +343,7 @@ async function excluir() {
           <button
             v-if="selecionados.length"
             type="button"
-            :class="[botaoPerigo, 'excluir-selecionados ml-auto']"
+            :class="[botaoPerigo, 'excluir-selecionados ml-auto max-md:w-full']"
             @click="pedirExclusao('selecionados')"
           >
             <IconeMaterial nome="delete" class="!size-5" />
@@ -301,6 +358,7 @@ async function excluir() {
           :membros="membros"
           :percentual-dono="doMes.percentualDono"
           :selecionados="marcados"
+          :selecionando="modoDeSelecao"
           @marcar="marcar"
           @editar="emEdicao = $event"
           @excluir="pedirExclusao"
@@ -355,7 +413,8 @@ async function excluir() {
     >
       {{ erroAoExcluir }}
     </p>
-    <div class="mt-6 flex justify-end gap-3">
+    <div :class="rodapeDaJanela">
+      <div :class="[botoesDaJanela, 'mt-6']">
       <button
         type="button"
         :class="botaoSecundario"
@@ -372,6 +431,7 @@ async function excluir() {
       >
         {{ excluindo ? 'Excluindo...' : 'Excluir' }}
       </button>
+      </div>
     </div>
   </JanelaModal>
 </template>

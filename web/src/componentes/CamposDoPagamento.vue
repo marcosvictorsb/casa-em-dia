@@ -47,7 +47,7 @@ const legenda = 'mb-1 text-xs font-semibold text-texto-suave'
 </script>
 
 <template>
-  <div class="grid grid-cols-[2fr_3fr] items-start gap-4">
+  <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-[2fr_3fr]">
     <fieldset>
       <legend :class="legenda">{{ tituloDoPagador }}</legend>
       <div class="flex gap-2">
@@ -106,7 +106,7 @@ const legenda = 'mb-1 text-xs font-semibold text-texto-suave'
         {{ item.rotulo }}
       </label>
     </div>
-    <div v-if="tipo === 'personalizado'" class="grid grid-cols-2 gap-3">
+    <div v-if="tipo === 'personalizado'" class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <label :class="rotulo">
         Parte de {{ nomeDe(membros, 'dono') }} (R$)
         <input id="parte-dono" v-model="parteDono" inputmode="decimal" :class="campo" />
@@ -117,7 +117,7 @@ const legenda = 'mb-1 text-xs font-semibold text-texto-suave'
       </label>
     </div>
     <p
-      class="previa flex items-center justify-between gap-4 rounded-xl border border-borda bg-primaria-suave px-4 py-2 text-primaria-texto"
+      class="previa flex items-center justify-between gap-4 max-md:flex-wrap max-md:gap-1 rounded-xl border border-borda bg-primaria-suave px-4 py-2 text-primaria-texto"
       aria-live="polite"
     >
       <span class="flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap">

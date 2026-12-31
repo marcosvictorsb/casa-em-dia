@@ -32,7 +32,27 @@
   --font-titulo: 'Wix Madefor Display', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Telefone e tablet: espaço que o menu inferior ocupa. No computador não existe */
+:root {
+  --altura-menu: calc(4rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --altura-menu: 0px;
+  }
+}
+
 @layer base {
+  html {
+    scroll-padding-bottom: var(--altura-menu);
+  }
+
+  /* No iPhone o campo de data não encolhe sozinho */
+  input[type='date'] {
+    min-width: 0;
+  }
+
   body {
     @apply bg-fundo text-texto antialiased;
   }

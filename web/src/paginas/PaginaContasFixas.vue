@@ -5,7 +5,13 @@ import type { ErroDaApi } from '../api'
 import { CORES_DA_PESSOA } from '../componentes/aparencia'
 import BarraSuperior from '../componentes/BarraSuperior.vue'
 import IconeMaterial from '../componentes/IconeMaterial.vue'
-import { botaoPerigo, botaoPrincipal, botaoSecundario } from '../componentes/botoes'
+import {
+  botaoPerigo,
+  botaoPrincipal,
+  botaoSecundario,
+  botoesDaJanela,
+  rodapeDaJanela,
+} from '../componentes/botoes'
 import JanelaDeContaFixa from '../componentes/JanelaDeContaFixa.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import TabelaDeContasFixas from '../componentes/TabelaDeContasFixas.vue'
@@ -134,7 +140,7 @@ async function reativar(conta: ContaFixa) {
     </p>
   </BarraSuperior>
 
-  <div class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-4 p-4 md:gap-6 md:p-8">
     <section v-if="erro" class="rounded-2xl bg-erro-suave p-6 text-erro">
       <p class="mb-3 text-sm" role="alert">{{ erro }}</p>
       <button type="button" :class="[botaoSecundario, 'tentar']" @click="carregar">
@@ -147,13 +153,13 @@ async function reativar(conta: ContaFixa) {
     </p>
 
     <template v-else>
-      <div v-if="dados.contas.length" class="grid grid-cols-3 gap-6">
-        <section class="total rounded-2xl border border-borda bg-white p-6">
+      <div v-if="dados.contas.length" class="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4 lg:gap-6">
+        <section class="total rounded-2xl border border-borda bg-white p-4 lg:p-6">
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-sans font-semibold text-texto-suave">Total mensal fixo</h2>
             <IconeMaterial nome="calendar_month" class="!size-5 text-primaria" />
           </div>
-          <p class="my-2 font-titulo text-4xl font-bold tabular-nums">
+          <p class="my-2 font-titulo text-3xl font-bold tabular-nums lg:text-4xl">
             {{ formatarCentavos(dados.totais.valor) }}
           </p>
           <p class="text-[13px] text-texto-suave">
@@ -164,10 +170,10 @@ async function reativar(conta: ContaFixa) {
         <section
           v-for="pessoa in ['dono', 'outra'] as const"
           :key="pessoa"
-          class="rounded-2xl border border-borda bg-white p-6"
+          class="rounded-2xl border border-borda bg-white p-4 lg:p-6"
           :class="pessoa === eu ? 'minha' : 'da-outra'"
         >
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 max-lg:flex-wrap">
             <h2 class="font-sans font-semibold text-texto-suave">
               {{ pessoa === eu ? 'Minha parte' : `Parte de ${nomeDe(membros, outraPessoa(eu))}` }}
             </h2>
@@ -179,7 +185,7 @@ async function reativar(conta: ContaFixa) {
               {{ nomeDe(membros, pessoa) }} · {{ percentuaisDe(dados.percentualDono)[pessoa] }}%
             </span>
           </div>
-          <p class="my-2 font-titulo text-4xl font-bold tabular-nums">
+          <p class="my-2 font-titulo text-3xl font-bold tabular-nums lg:text-4xl">
             {{ formatarCentavos(pessoa === eu ? dados.totais.minhaParte : partes[pessoa]) }}
           </p>
           <p class="text-[13px] text-texto-suave">Nas contas que você vê, sem ajustes do mês</p>
@@ -194,8 +200,10 @@ async function reativar(conta: ContaFixa) {
         {{ erroAoReativar }}
       </p>
 
-      <section class="flex flex-col gap-4 rounded-2xl border border-borda bg-white p-6">
-        <div class="flex items-center justify-between gap-6">
+      <section
+        class="flex flex-col gap-4 rounded-2xl border-borda md:border md:bg-white md:p-4 lg:p-6"
+      >
+        <div class="flex items-center justify-between gap-6 max-md:flex-col max-md:items-stretch max-md:gap-3">
           <div>
             <h2 class="text-xl font-semibold">Contas cadastradas</h2>
             <p class="aviso mt-1 text-[13px] text-texto-suave">
@@ -268,7 +276,8 @@ async function reativar(conta: ContaFixa) {
     >
       {{ erroAoDesativar }}
     </p>
-    <div class="mt-6 flex justify-end gap-3">
+    <div :class="rodapeDaJanela">
+      <div :class="[botoesDaJanela, 'mt-6']">
       <button
         type="button"
         :class="botaoSecundario"
@@ -285,6 +294,7 @@ async function reativar(conta: ContaFixa) {
       >
         {{ desativando ? 'Desativando...' : 'Desativar' }}
       </button>
+      </div>
     </div>
   </JanelaModal>
 </template>

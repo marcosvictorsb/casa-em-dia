@@ -41,7 +41,7 @@ watch(
   <LayoutPrincipal v-else :key="sessao.trocas">
     <p
       v-if="sessao.avisoDeTroca"
-      class="troca-de-conta bg-aviso-suave px-8 py-3 text-sm text-aviso-texto"
+      class="troca-de-conta bg-aviso-suave px-4 md:px-8 py-3 text-sm text-aviso-texto"
       role="alert"
     >
       {{ sessao.avisoDeTroca }}

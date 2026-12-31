@@ -59,7 +59,7 @@ Uma conta fixa paga no cartão (ex.: YouTube Premium) é **vinculada** ao item i
 6. **Acerto:** detalhamento item a item e botão "marcar como pago".
 7. **Configurações:** percentual, salário e categorias.
 
-O app é web, desenhado para a tela do computador.
+O app é web e responsivo: funciona no telefone e no computador.
 
 ## 5. Importação do CSV do Inter
 

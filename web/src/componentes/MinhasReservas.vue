@@ -84,7 +84,7 @@ function excluida() {
 </script>
 
 <template>
-  <section class="reservas rounded-2xl border border-borda bg-white p-6">
+  <section class="reservas rounded-2xl border border-borda bg-white p-4 md:p-6">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="text-xl font-semibold">Minhas reservas</h2>
       <SeloPrivado />
@@ -100,9 +100,9 @@ function excluida() {
       Nenhuma reserva neste mês.
     </p>
     <ul v-else class="mb-4 divide-y divide-borda">
-      <li v-for="reserva in reservas" :key="reserva.id" class="flex items-center gap-4 py-2 text-sm">
-        <span class="min-w-0 flex-1 break-words">{{ reserva.descricao }}</span>
-        <span class="font-semibold tabular-nums">
+      <li v-for="reserva in reservas" :key="reserva.id" class="flex items-center gap-4 py-2 text-sm max-md:flex-wrap max-md:gap-2">
+        <span class="min-w-0 flex-1 break-words max-md:basis-full">{{ reserva.descricao }}</span>
+        <span class="font-semibold tabular-nums max-md:mr-auto">
           {{ formatarCentavos(reserva.valorCentavos) }}
         </span>
         <button
@@ -125,7 +125,7 @@ function excluida() {
     </ul>
 
     <form class="flex flex-col gap-3 border-t border-borda pt-4" novalidate @submit.prevent="salvar">
-      <div class="grid grid-cols-[2fr_1fr] gap-3">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr]">
         <label :class="rotulo">
           {{ editando === null ? 'Nova reserva' : 'Descrição da reserva' }}
           <input id="reserva-descricao" v-model="descricao" maxlength="200" :class="campo" />
@@ -145,7 +145,7 @@ function excluida() {
       <p v-if="erro" class="rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro" role="alert">
         {{ erro }}
       </p>
-      <div class="flex justify-end gap-3">
+      <div class="flex justify-end gap-3 max-md:flex-wrap max-md:[&>button]:flex-1">
         <button v-if="editando !== null" type="button" :class="botaoSecundario" @click="limpar">
           Cancelar edição
         </button>

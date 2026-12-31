@@ -7,7 +7,7 @@ const botao = 'flex size-11 cursor-pointer items-center justify-center rounded-x
 </script>
 
 <template>
-  <div class="flex items-center gap-1 rounded-xl border border-borda bg-fundo-suave">
+  <div class="flex items-center gap-1 rounded-xl border border-borda bg-fundo-suave max-md:w-full max-md:justify-between">
     <button
       type="button"
       :class="botao"
