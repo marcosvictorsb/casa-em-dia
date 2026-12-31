@@ -10,6 +10,7 @@ import { rotasDeLogin } from './rotas/login'
 import { rotasDePercentual } from './rotas/percentual'
 import { rotasPrivadas } from './rotas/privados'
 import { rotasDeResumo } from './rotas/resumo'
+import { rotasDoWebhookGithub } from './rotas/webhook-github'
 import { criarSessao } from './sessao'
 import { cabecalhosDeSeguranca, servirTelas } from './web'
 
@@ -20,13 +21,24 @@ export interface Dependencias {
   producao: boolean
   /** Pasta das telas compiladas. Só em produção; no desenvolvimento o Vite as serve. */
   pastaWeb?: string
+  /** Webhook do GitHub. Sem o segredo e a pasta de avisos, a rota não existe. */
+  segredoGithub?: string
+  pastaAvisos?: string
   /** Relógio que define o mês atual. Os testes passam uma data fixa. */
   agora?: () => Date
 }
 
 export function criarApp(dependencias: Dependencias) {
-  const { banco, segredoJwt, origens, producao, pastaWeb, agora = () => new Date() } =
-    dependencias
+  const {
+    banco,
+    segredoJwt,
+    origens,
+    producao,
+    pastaWeb,
+    segredoGithub,
+    pastaAvisos,
+    agora = () => new Date(),
+  } = dependencias
   const app = express()
   app.disable('x-powered-by')
   if (producao) app.use(cabecalhosDeSeguranca)
@@ -34,6 +46,10 @@ export function criarApp(dependencias: Dependencias) {
     res.set('Cache-Control', 'no-store')
     next()
   })
+  // Antes da checagem de origem, que o GitHub não envia: aqui quem prova é a assinatura
+  if (segredoGithub && pastaAvisos) {
+    app.use('/api', rotasDoWebhookGithub(segredoGithub, pastaAvisos))
+  }
   app.use(exigirOrigem(origens))
   const sessao = criarSessao(segredoJwt, producao)
   // Antes do limite geral: a fatura é maior que os outros pedidos

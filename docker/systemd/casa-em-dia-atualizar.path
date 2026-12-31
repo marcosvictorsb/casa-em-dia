@@ -1,0 +1,9 @@
+# Vigia o aviso de push deixado pela API (veja PUBLICACAO.md)
+[Unit]
+Description=Casa em Dia: aviso de push no GitHub
+
+[Path]
+PathExists=/var/www/casa-em-dia/avisos/push
+
+[Install]
+WantedBy=multi-user.target

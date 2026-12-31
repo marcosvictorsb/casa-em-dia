@@ -51,9 +51,15 @@ services:
       JWT_SECRET: ${PROD_JWT_SECRET:?use --env-file .env.producao}
       APP_ORIGIN: ${PROD_APP_ORIGIN:?use --env-file .env.producao}
       TRUST_PROXY: ${PROD_TRUST_PROXY:-}
+      # Vazio desliga o webhook de atualização automática
+      GITHUB_WEBHOOK_SECRET: ${PROD_GITHUB_WEBHOOK_SECRET:-}
+      PASTA_AVISOS: /avisos
       # Dentro do container. Fora dele, só 127.0.0.1 (abaixo).
       API_HOST: 0.0.0.0
       API_PORT: 3333
+    # Única pasta gravável. No servidor, pertence ao uid 1000 (veja PUBLICACAO.md).
+    volumes:
+      - ./avisos:/avisos
     ports:
       - '127.0.0.1:${PROD_PORTA:-8080}:3333'
     depends_on:

@@ -1,0 +1,19 @@
+[Unit]
+Description=Casa em Dia: publica a main do GitHub
+Wants=network-online.target
+After=network-online.target docker.service
+# Sem limite de disparos: ao atingi-lo, a unidade .path pararia de vigiar.
+# Quem segura uma repetição em sequência é a espera do ExecStartPre.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/casa-em-dia
+# Credenciais do Git e configuração do Docker
+Environment=HOME=/root GIT_TERMINAL_PROMPT=0
+# Junta pushes seguidos e limita a frequência das execuções
+ExecStartPre=/usr/bin/sleep 5
+# O script também apaga o aviso. Aqui é para não repetir sem fim se ele nem iniciar.
+ExecStartPre=/usr/bin/rm -rf /var/www/casa-em-dia/avisos/push
+ExecStart=/var/www/casa-em-dia/scripts/atualizar.sh
+TimeoutStartSec=30min

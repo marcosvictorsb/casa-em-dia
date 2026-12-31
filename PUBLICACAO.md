@@ -1,6 +1,7 @@
 # Publicação
 
-Sobe a API, as telas e o MySQL em Docker, no computador de casa com Tailscale.
+Sobe a API, as telas e o MySQL em Docker, num servidor com domínio próprio (como
+o atual, `nutno.com.br`, com Nginx) ou no computador de casa com Tailscale.
 É separado do desenvolvimento: projeto `casa-em-dia-producao`, volume próprio e
 banco sem porta publicada.
 
@@ -33,10 +34,10 @@ computador: `PROD_APP_ORIGIN=http://localhost:8080` e `PROD_TRUST_PROXY` vazio.
 
 Só dá para alterar dados acessando exatamente por `PROD_APP_ORIGIN`.
 
-**VPS com domínio próprio: não está coberto nem foi testado.** Seria preciso um
-proxy com HTTPS na própria máquina (Caddy, Nginx) apontando para
-`127.0.0.1:8080`, repassando `X-Forwarded-For`, com `PROD_TRUST_PROXY=1`, além
-de domínio, firewall e atualizações do sistema.
+**Servidor com domínio próprio:** use um proxy com HTTPS na própria máquina (Nginx,
+Caddy) apontando para `127.0.0.1:8080`, repassando `X-Forwarded-For`, com
+`PROD_TRUST_PROXY=1`. Domínio, certificado, firewall e atualizações do sistema
+ficam por sua conta.
 
 ## 3. Subir
 
@@ -107,6 +108,79 @@ scripts/restaurar.sh backups/ARQUIVO
 scripts/backup.sh
 git pull
 docker compose --env-file .env.producao -f docker-compose.producao.yml up -d --build
+```
+
+## Atualização automática
+
+Um push na `main` chama `https://nutno.com.br/api/webhooks/github`. A API confere
+a assinatura e cria o arquivo `avisos/push`; o systemd vê o arquivo e roda
+`scripts/atualizar.sh`: backup, `git merge`, compilação e subida. O container não
+tem acesso ao Docker nem ao Git do servidor.
+
+Para instalar, uma vez, como root:
+
+1. Gere o segredo (`openssl rand -hex 32`) e ponha em `PROD_GITHUB_WEBHOOK_SECRET`,
+   no `.env.producao`.
+2. Crie a pasta de avisos, do usuário do container, **antes** de subir o app:
+
+   ```bash
+   install -d -m 700 -o 1000 -g 1000 avisos
+   ```
+
+3. Publique a versão que tem o webhook: `scripts/atualizar.sh --forcar`. O script só
+   roda com tudo commitado e enviado à `main` do GitHub.
+4. Instale as unidades (se a pasta não for `/var/www/casa-em-dia`, ajuste os
+   caminhos nelas):
+
+   ```bash
+   cp docker/systemd/casa-em-dia-atualizar.* /etc/systemd/system/
+   systemctl daemon-reload
+   systemctl enable --now casa-em-dia-atualizar.path
+   ```
+
+5. No GitHub, em Settings > Webhooks > Add webhook: a URL acima, content type
+   `application/json`, o mesmo segredo e só o evento **push**. O teste (ping) deve
+   aparecer com resposta 200.
+
+Para acompanhar, atualizar à mão ou repetir:
+
+```bash
+journalctl -u casa-em-dia-atualizar -f
+scripts/atualizar.sh             # não faz nada se já estiver atualizado
+scripts/atualizar.sh --forcar    # compila e sobe mesmo assim
+```
+
+- **Os testes não rodam antes da publicação.** Rode-os antes do push.
+- A atualização para, sem tocar no app, se a pasta tiver alterações sem commit,
+  commits que não estão no GitHub ou outra branch. Ela não é tentada de novo
+  sozinha: resolva e rode `scripts/atualizar.sh`.
+- O app fica fora do ar por alguns segundos na troca. Um push nesse instante pode
+  não ser recebido: use "Redeliver" no GitHub ou rode o script.
+- Cada atualização cria um backup em `backups/`, que não é apagado sozinho, e pode
+  deixar imagens antigas e cache do Docker. Confira o disco de vez em quando
+  (`docker system df`). Cuidado ao limpar: o Docker é o mesmo dos outros apps.
+- Não edite arquivos nesta pasta durante uma atualização: ela para antes de subir.
+- Quem consegue dar push na `main` executa código como root no servidor. Use
+  verificação em duas etapas no GitHub e limite quem escreve no repositório.
+- Evite force-push na `main`: a pasta do servidor teria de ser ajustada à mão.
+- Mudanças nas unidades do systemd precisam ser copiadas de novo (passo 4).
+
+**Se o app cair depois de uma atualização**, veja `journalctl` acima e os logs de
+`app` e `migrar` (próxima seção). Não há volta automática, porque as migrações já
+podem ter mudado o banco. O caminho normal é corrigir ou reverter com
+`git revert` e fazer outro push; com o app fora do ar o GitHub não consegue
+avisar, então rode `scripts/atualizar.sh` no servidor. Se os dados foram
+afetados, restaure o backup feito antes da atualização (seção 5).
+
+**Se foi uma migração que falhou** (erro P3009 nos logs de `migrar`), um novo push
+não resolve: o Prisma recusa as próximas até você dizer o que houve com ela.
+Confira no banco o que chegou a ser aplicado, desfaça ou complete à mão e marque o
+resultado; depois rode `scripts/atualizar.sh`:
+
+```bash
+# --rolled-back se foi desfeita; --applied se foi completada
+docker compose --env-file .env.producao -f docker-compose.producao.yml run --rm --no-deps migrar \
+  /app/node_modules/.bin/prisma migrate resolve --rolled-back NOME_DA_MIGRACAO
 ```
 
 ## Parar e ver erros

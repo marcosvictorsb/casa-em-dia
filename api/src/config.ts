@@ -7,6 +7,9 @@ const esquema = z.object({
   TRUST_PROXY: z.string().optional(),
   API_HOST: z.string().trim().optional(),
   API_PORT: z.coerce.number().int().positive().default(3333),
+  // Vazio desliga o webhook
+  GITHUB_WEBHOOK_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
+  PASTA_AVISOS: z.string().trim().optional(),
   NODE_ENV: z.string().optional(),
 })
 
@@ -18,7 +21,17 @@ export function lerConfig(ambiente: NodeJS.ProcessEnv) {
     throw new Error(`Variáveis ausentes ou inválidas no .env: ${nomes.join(', ')}`)
   }
 
-  const { DATABASE_URL, JWT_SECRET, APP_ORIGIN, TRUST_PROXY, API_HOST, API_PORT, NODE_ENV } = lido.data
+  const {
+    DATABASE_URL,
+    JWT_SECRET,
+    APP_ORIGIN,
+    TRUST_PROXY,
+    API_HOST,
+    API_PORT,
+    GITHUB_WEBHOOK_SECRET,
+    PASTA_AVISOS,
+    NODE_ENV,
+  } = lido.data
   const producao = NODE_ENV === 'production'
   if (producao && !APP_ORIGIN) throw new Error('Defina APP_ORIGIN no .env')
 
@@ -43,6 +56,8 @@ export function lerConfig(ambiente: NodeJS.ProcessEnv) {
     porta: API_PORT,
     // Só a própria máquina. No container, 0.0.0.0, com a porta publicada em 127.0.0.1
     endereco: API_HOST || '127.0.0.1',
+    segredoGithub: GITHUB_WEBHOOK_SECRET || undefined,
+    pastaAvisos: PASTA_AVISOS || undefined,
     producao,
   }
 }

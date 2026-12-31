@@ -12,6 +12,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 7. 10.3 Gráficos
 8. 11 Sobra prevista com o último salário informado
 9. 12 Publicar (depende de escolher a hospedagem)
+10. 12.1 Atualização automática (em andamento)
 
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
@@ -52,3 +53,5 @@ Detalhes em `TAREFA_10.md`.
 ## Ajustes e publicação
 - [ ] **11. Sobra prevista com o último salário informado**, com aviso na tela.
 - [ ] **12. Publicar o app.** Falta decidir: computador com Tailscale ou VPS (ver `HOSPEDAGEM.md`).
+- [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
+  Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
