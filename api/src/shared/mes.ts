@@ -14,6 +14,11 @@ export function mesEmSaoPaulo(instante: Date): string {
   return `${parte('year')}-${parte('month')}`
 }
 
+/** Dia (AAAA-MM-DD) do instante, no horário de São Paulo. */
+export function diaEmSaoPaulo(instante: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(instante)
+}
+
 /** Meses de `inicio` até `fim`, incluindo os dois. Vazio se o início é depois do fim. */
 export function mesesEntre(inicio: string, fim: string): string[] {
   const meses: string[] = []

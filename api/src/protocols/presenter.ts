@@ -9,6 +9,7 @@ export interface IPresenter {
   unauthorized(erro: string): HttpResponse<CorpoDeErro>
   forbidden(erro: string): HttpResponse<CorpoDeErro>
   notFound(erro: string): HttpResponse<CorpoDeErro>
+  conflict(erro: string, campos?: string[]): HttpResponse<CorpoDeErro>
   unsupportedMediaType(erro: string): HttpResponse<CorpoDeErro>
 }
 
@@ -43,6 +44,10 @@ export class Presenter implements IPresenter {
 
   notFound(erro: string) {
     return { status: 404, body: { erro } }
+  }
+
+  conflict(erro: string, campos?: string[]) {
+    return { status: 409, body: campos ? { erro, campos } : { erro } }
   }
 
   unsupportedMediaType(erro: string) {

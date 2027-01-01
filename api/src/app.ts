@@ -7,12 +7,12 @@ import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
 import { rotasPrivadas } from '@domains/privados/routers'
+import { rotasDeResumo } from '@domains/resumo/routers'
 import { rotasDoWebhookGithub } from '@domains/webhook-github/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
-import { rotasDeResumo } from './rotas/resumo'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -69,7 +69,7 @@ export function criarApp(dependencias: Dependencias) {
   app.use('/api', rotasDeContasFixas({ banco, agora, login }))
   app.use('/api', rotasPrivadas({ banco, agora, login }))
   app.use('/api', rotasDePercentual({ banco, agora, login }))
-  app.use('/api', rotasDeResumo(banco, login, agora))
+  app.use('/api', rotasDeResumo({ banco, agora, login }))
   if (pastaWeb) app.use(servirTelas(pastaWeb))
 
   app.use(tratarErro)

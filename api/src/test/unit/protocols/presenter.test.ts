@@ -26,6 +26,11 @@ describe('Presenter', () => {
       status: 404,
       body: { erro: 'Não achei' },
     })
+    expect(presenter.conflict('Mudou')).toStrictEqual({ status: 409, body: { erro: 'Mudou' } })
+    expect(presenter.conflict('Ainda não', ['mes'])).toStrictEqual({
+      status: 409,
+      body: { erro: 'Ainda não', campos: ['mes'] },
+    })
     expect(presenter.unsupportedMediaType('Outro')).toStrictEqual({
       status: 415,
       body: { erro: 'Outro' },
