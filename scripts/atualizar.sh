@@ -7,29 +7,44 @@ set -euo pipefail
 
 # Para o aviso no Discord
 MOTIVO=
-VERSAO=
 ALVO=
+ANTERIOR=
+NUMERO=
+NUMERO_ANTERIOR=
 ENVIAR_AVISO=1
 
 avisar_resultado() {
-  local codigo=$? duracao texto= link app
+  local codigo=$? duracao texto= titulo link app mudou
   [[ -n $ENVIAR_AVISO ]] || return 0
   duracao="$((SECONDS / 60)) min $((SECONDS % 60)) s"
-  if [[ -n $VERSAO ]]; then
-    link=$(link_do_commit "$ALVO")
-    texto="**Versão:** \`${ALVO:0:7}\` ${VERSAO}"$'\n'
-    [[ -z $link ]] || texto+="[Ver o que mudou]($link)"$'\n'
-  fi
+  link=
+  [[ -z $ALVO ]] || link=$(link_das_mudancas "$ANTERIOR" "$ALVO")
 
   if ((codigo == 0)); then
+    titulo="🏠✅ Casa em Dia ${NUMERO:+$NUMERO }no ar"
+    mudou=
+    [[ -z $ANTERIOR || $ANTERIOR == "$ALVO" ]] || mudou=$(o_que_mudou "$ANTERIOR" "$ALVO")
+    [[ -z $mudou ]] || texto="$mudou"$'\n\n'
+    if [[ $NUMERO_ANTERIOR && $NUMERO_ANTERIOR != "$NUMERO" ]]; then
+      texto+="Versão $NUMERO_ANTERIOR → **$NUMERO** · publicada em $duracao"
+    else
+      texto+="Publicada em $duracao"
+    fi
+    texto+=$'\n'"Tudo no ar e respondendo. Boas contas! 💰"
     app=$(do_env PROD_APP_ORIGIN) || app=
-    texto+="**Duração:** $duracao"$'\n\n'"Tudo no ar e respondendo. Boas contas! 💰"
     [[ -z $app ]] || texto+=$'\n'"[Abrir o app]($app)"
-    notificar '🏠✅ Casa em Dia atualizada' 3066993 "$texto"
+    if [[ -n $link ]]; then
+      if [[ -n $app ]]; then texto+=' · '; else texto+=$'\n'; fi
+      texto+="[Ver o que mudou]($link)"
+    fi
+    notificar "$titulo" 3066993 "$texto"
   else
-    texto+="**O que houve:** ${MOTIVO:-um comando falhou no meio da atualização.}"$'\n\n'
+    titulo='🚨 Casa em Dia: a atualização falhou'
+    [[ -z $NUMERO ]] || titulo="🚨 Casa em Dia: a versão $NUMERO não subiu"
+    texto="**O que houve:** ${MOTIVO:-um comando falhou no meio da atualização.}"$'\n\n'
+    [[ -z $link ]] || texto+="[Ver o que ia entrar]($link)"$'\n'
     texto+="Para investigar, no servidor:"$'\n'"\`journalctl -u casa-em-dia-atualizar -n 50\`"
-    notificar '🚨 Casa em Dia: a atualização falhou' 15158332 "$texto"
+    notificar "$titulo" 15158332 "$texto"
   fi
 }
 
@@ -104,8 +119,13 @@ atualizar() {
     parar 'há commits nesta pasta que não estão na main do GitHub.'
 
   ALVO=$alvo
-  VERSAO=$(git log -1 --format=%s "$alvo")
-  echo "Atualizando para ${alvo:0:7} $VERSAO"
+  # O aviso conta o que mudou desde a última subida que deu certo. Ao contrário do
+  # commit-publicado, o commit-no-ar não é apagado quando uma subida falha.
+  ANTERIOR=$(cat .git/commit-no-ar 2> /dev/null || true)
+  ANTERIOR=${ANTERIOR:-${publicado:-$(git rev-parse HEAD)}}
+  NUMERO=$(git show "$alvo:VERSAO" 2> /dev/null) || NUMERO=
+  NUMERO_ANTERIOR=$(git show "$ANTERIOR:VERSAO" 2> /dev/null) || NUMERO_ANTERIOR=
+  echo "Atualizando para ${NUMERO:+versão $NUMERO, }${alvo:0:7} $(git log -1 --format=%s "$alvo")"
   echo 'Backup do banco:'
   scripts/backup.sh
   git merge --quiet --ff-only "$alvo"
@@ -125,6 +145,7 @@ atualizar() {
   fi
 
   echo "$alvo" > .git/commit-publicado
+  echo "$alvo" > .git/commit-no-ar
   echo "Publicado: ${alvo:0:7}."
 }
 

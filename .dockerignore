@@ -3,6 +3,7 @@
 !package.json
 !package-lock.json
 !tsconfig.base.json
+!VERSAO
 !api
 !dominio
 !web

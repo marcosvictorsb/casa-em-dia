@@ -165,12 +165,24 @@ scripts/atualizar.sh --forcar    # compila e sobe mesmo assim
 - Evite force-push na `main`: a pasta do servidor teria de ser ajustada à mão.
 - Mudanças nas unidades do systemd precisam ser copiadas de novo (passo 4).
 
+### Versão
+
+O número fica no arquivo `VERSAO` e aparece no menu do app e no aviso. Para
+publicar subindo a versão, no seu computador, com tudo commitado:
+
+```bash
+npm run publicar               # feat sobe o do meio; o resto, o último
+npm run publicar -- --maior    # mudança grande: sobe o primeiro
+```
+
+Ele anota as mudanças no `CHANGELOG.md`, cria a tag `vX.Y.Z` e envia ao GitHub.
+Um `git push` direto também publica no servidor, mas sem mudar a versão.
+
 ### Aviso no Discord
 
 Ao fim de cada publicação, o `scripts/atualizar.sh` manda ao canal um cartão:
-verde, com o commit publicado, a duração e o link do app, ou vermelho, com o
-motivo da falha. Para ligar, no `.env.producao` do
-servidor:
+verde, com a versão, o que mudou, a duração e os links, ou vermelho, com o motivo
+da falha. Para ligar, no `.env.producao` do servidor:
 
 ```
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...

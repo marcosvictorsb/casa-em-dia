@@ -8,6 +8,7 @@ import { botaoSecundario } from './botoes'
 import IconeMaterial from './IconeMaterial.vue'
 import MenuInferior from './MenuInferior.vue'
 
+const versao = __VERSAO__
 const sessao = useSessao()
 const casa = useCasa()
 const saindo = ref(false)
@@ -103,6 +104,7 @@ async function sair() {
           <IconeMaterial nome="logout" />
           {{ saindo ? 'Saindo...' : 'Sair' }}
         </button>
+        <p class="versao text-center text-xs text-texto-suave">Versão {{ versao }}</p>
       </div>
     </aside>
     <main

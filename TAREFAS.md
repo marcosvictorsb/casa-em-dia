@@ -56,6 +56,7 @@ Detalhes em `docs/TAREFA_10.md`.
 - [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
 - [~] **13. Layout responsivo** (`frontend`): uso no telefone. Falta o teste no aparelho.
+- [x] **13.1 Versão do app** e aviso no Discord com o que mudou: `npm run publicar`.
 
 ## Estrutura da API
 Padrão em `docs/ESTRUTURA.md`.

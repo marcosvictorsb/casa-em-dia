@@ -17,6 +17,7 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "vitest run",
     "cobertura": "vitest run --coverage",
+    "publicar": "node scripts/publicar.mjs",
     "migrar": "npm run migrar -w api",
     "criar-usuarios": "npm run criar-usuarios -w api"
   },

@@ -7,6 +7,7 @@ import { botaoSecundario } from './botoes'
 import IconeMaterial from './IconeMaterial.vue'
 
 // Menu do telefone e do tablet. No computador vale o menu lateral
+const versao = __VERSAO__
 defineProps<{ proporcao: string; saindo: boolean; erroAoSair: string }>()
 defineEmits<{ sair: [] }>()
 
@@ -134,6 +135,7 @@ const marcado = 'bg-primaria-suave !text-primaria-texto'
         <IconeMaterial nome="logout" />
         {{ saindo ? 'Saindo...' : 'Sair' }}
       </button>
+      <p class="versao text-center text-xs text-texto-suave">Versão {{ versao }}</p>
     </div>
   </dialog>
 </template>

@@ -1,0 +1,10 @@
+# Novidades de cada versão
+
+Escrito pelo `npm run publicar`, a partir das mensagens dos commits.
+
+## 1.0.0 (01/01/2027)
+
+Primeira versão numerada: contas da casa e percentual por mês, contas fixas,
+acerto entre os dois, cartão com importação da fatura, salário e reservas
+privados, telas para telefone e computador, publicação automática com aviso no
+Discord.

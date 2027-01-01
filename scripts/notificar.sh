@@ -33,10 +33,52 @@ notificar() {
   return 0
 }
 
-# Endereço da página do commit, se o repositório for do GitHub
-link_do_commit() {
+# Lista do que entrou entre dois commits, separada por assunto
+# o_que_mudou ANTES DEPOIS
+o_que_mudou() {
+  local assunto tipo novidades=() ajustes=()
+  while IFS= read -r assunto; do
+    tipo=
+    if [[ $assunto =~ ^([a-z]+)(\([^\)]*\))?!?:\ *(.*)$ ]]; then
+      tipo=${BASH_REMATCH[1]}
+      assunto=${BASH_REMATCH[3]}
+    fi
+    case $tipo in
+      feat) novidades+=("$assunto") ;;
+      chore | docs | test) ;; # não muda nada para quem usa
+      *) ajustes+=("$assunto") ;;
+    esac
+  done < <(git log --no-merges --reverse --format=%s "$1..$2" 2> /dev/null)
+  secao '✨ Novidades' "${novidades[@]}"
+  secao '🔧 Ajustes' "${ajustes[@]}"
+}
+
+# secao TITULO ITENS... (até 8, para caber no cartão)
+secao() {
+  local titulo=$1 item
+  shift
+  (($#)) || return 0
+  printf '**%s**\n' "$titulo"
+  for item in "${@:1:8}"; do printf '• %s\n' "$item"; done
+  (($# <= 8)) || printf '… e mais %s\n' "$(($# - 8))"
+  printf '\n'
+}
+
+link_do_repo() {
   local repo
   repo=$(git remote get-url origin 2> /dev/null) || return 0
   [[ $repo =~ github\.com[:/]([^/]+/[^/]+)$ ]] || return 0
-  printf 'https://github.com/%s/commit/%s' "${BASH_REMATCH[1]%.git}" "$1"
+  printf 'https://github.com/%s' "${BASH_REMATCH[1]%.git}"
+}
+
+# link_das_mudancas ANTES DEPOIS
+link_das_mudancas() {
+  local repo
+  repo=$(link_do_repo)
+  [[ -n $repo ]] || return 0
+  if [[ -n $1 && $1 != "$2" ]]; then
+    printf '%s/compare/%s...%s' "$repo" "$1" "$2"
+  else
+    printf '%s/commit/%s' "$repo" "$2"
+  fi
 }

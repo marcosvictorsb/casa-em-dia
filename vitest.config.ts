@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [vue()],
+  define: { __VERSAO__: JSON.stringify('0.0.0-teste') },
   // Os mesmos apelidos de api/tsconfig.json
   resolve: {
     alias: [
@@ -14,7 +15,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['{dominio,api,web}/src/**/*.test.ts'],
+    include: ['{dominio,api,web}/src/**/*.test.ts', 'scripts/**/*.test.mjs'],
     // Os testes de integração compartilham um único banco de teste
     fileParallelism: false,
     coverage: {
