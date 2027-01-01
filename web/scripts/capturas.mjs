@@ -1,8 +1,9 @@
 // Capturas das telas para comparar com design/. Uso: npm run capturas -w web
 // Sobe um Vite próprio e responde toda a /api com dados FICTÍCIOS: não toca no banco.
 // Fotografa em telefone, tablet e computador, e falha se a página rolar para o lado, se algo
-// ficar atrás do menu inferior ou se um alvo de toque for pequeno. As de 1280 ficam em
-// capturas/, as outras em capturas/<largura>/.
+// ficar atrás do menu inferior, se um alvo de toque for pequeno ou se a última coluna de uma
+// tabela (Ações, Divisão) ficar fora da área visível. As de 1280 ficam em capturas/, as outras
+// em capturas/<largura>/.
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -16,6 +17,8 @@ const TAMANHOS = [
   { width: 360, height: 800 },
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
+  // O menor computador: menu lateral e tabelas juntos
+  { width: 1024, height: 768 },
   { width: 1280, height: 1024 },
 ]
 
@@ -58,8 +61,11 @@ const gasto = (dia, descricao, categoria, formaPagamento, valor, tipo, extra = {
   ...extra,
 })
 const daOutra = { pagoPor: 'outra', podeEditar: false }
+// Sem espaço, como algumas vêm da fatura: não podem alargar a tabela
+const SEM_ESPACO = 'MERCADOLIVRE*FICTICIOCOMPRAONLINE1234567'
 // Em ordem de data, como a API devolve
 const lancamentos = [
+  gasto('08', SEM_ESPACO, 'Supermercado', 'descontoEmFolha', 123456, 'proporcional'),
   gasto('10', 'Academia e natação', 'Serviços', 'cartao', 51990, 'soDono'),
   gasto('18', 'Feira orgânica da semana', 'Supermercado', 'pix', 19620, 'proporcional', daOutra),
   gasto('19', 'Estacionamento do trabalho', 'Transporte', 'cartao', 21000, 'soOutra'),
@@ -263,7 +269,7 @@ try {
         }
       }
 
-      /** Mede a tela como está. No computador só confere a rolagem lateral. */
+      /** Mede a tela como está. No computador só confere a rolagem lateral e as colunas. */
       async function conferir(pagina, nome) {
         const achados = await pagina.evaluate((largura) => {
           const achados = []
@@ -271,6 +277,30 @@ try {
             `${e.tagName.toLowerCase()} "${(e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 40)}"`
           const raiz = document.documentElement
           if (raiz.scrollWidth > largura) achados.push(`página rola para o lado (${raiz.scrollWidth}px)`)
+          // O fim de cada linha da tabela não pode ficar cortado pela tela nem por quem a envolve
+          for (const celula of document.querySelectorAll('main tr > :last-child')) {
+            if (!celula.checkVisibility()) continue
+            // Nos cartões, o cabeçalho só existe para o leitor de tela
+            const cabecalho = celula.closest('thead')
+            if (cabecalho && getComputedStyle(cabecalho).position === 'absolute') continue
+            const caixa = celula.getBoundingClientRect()
+            let limite = largura
+            for (let pai = celula.parentElement; pai; pai = pai.parentElement) {
+              if (getComputedStyle(pai).overflowX === 'visible') continue
+              limite = Math.min(limite, pai.getBoundingClientRect().right)
+            }
+            if (caixa.width && caixa.right > limite + 1) {
+              achados.push(`coluna fora da área visível: ${nomear(celula)} (+${Math.round(caixa.right - limite)}px)`)
+              break
+            }
+          }
+          for (const e of document.querySelectorAll('main td label, main td button')) {
+            // Rótulo de caixa pequena não tem texto para cortar
+            if (e.checkVisibility() && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1) {
+              achados.push(`texto cortado: ${nomear(e)} (${e.scrollWidth} em ${e.clientWidth}px)`)
+              break
+            }
+          }
           if (largura >= 1024) return achados
 
           for (const e of document.querySelectorAll('body *')) {
@@ -313,6 +343,9 @@ try {
               const y = caixa.top + caixa.height / 2
               if (y < 0) return false
               const emCima = document.elementFromPoint(x, y)
+              // Presa no topo, a barra de seleção só cobre o que já passou: basta rolar de volta
+              const barra = emCima?.closest('.barra-de-selecao')
+              if (barra && barra.getBoundingClientRect().top <= 1) return false
               return !emCima || Boolean(emCima.closest(fixos))
             })
             .map((e) => `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`)
@@ -449,6 +482,7 @@ try {
         '"22/12/2026","ESTORNO LOJA FICTICIA","COMPRAS","Compra à vista","-R$ 30,00"',
         '"20/12/2026","PAGAMENTO ON LINE","OUTROS","Compra à vista","-R$ 900,00"',
         '"18/12/2026","FARMACIA FICTICIA","SAUDE","Compra à vista","R$ 40,00"',
+        `"17/12/2026","${SEM_ESPACO}","SUPERMERCADO","Parcela 2/12","R$ 1.234,56"`,
       ].join('\n')
       const importacao = {
         '/api/importacoes/previa': {
@@ -487,7 +521,7 @@ try {
         ...Array.from(
           { length: 40 },
           (_, i) =>
-            `"${String((i % 27) + 1).padStart(2, '0')}/12/2026","ESTABELECIMENTO FICTICIO DE NOME COMPRIDO ${i + 1}","SUPERMERCADO","${i % 5 ? 'Compra à vista' : 'Parcela 2/12'}","R$ 1.234,56"`,
+            `"${String((i % 27) + 1).padStart(2, '0')}/12/2026","${i === 1 ? SEM_ESPACO : `ESTABELECIMENTO FICTICIO DE NOME COMPRIDO ${i + 1}`}","SUPERMERCADO","${i % 5 ? 'Compra à vista' : 'Parcela 2/12'}","R$ 1.234,56"`,
         ),
       ].join('\n')
       const muitos = await abrir('/importar-fatura', {

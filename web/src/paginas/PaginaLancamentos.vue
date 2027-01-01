@@ -20,7 +20,7 @@ import JanelaDeGasto from '../componentes/JanelaDeGasto.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
 import TabelaDeLancamentos from '../componentes/TabelaDeLancamentos.vue'
-import { podeSelecionar } from '../lancamentos/selecao'
+import { MAXIMO_EM_LOTE, podeSelecionar } from '../lancamentos/selecao'
 import {
   nomeDe,
   nomeDoMes,
@@ -132,6 +132,9 @@ const todosMarcados = computed(
 )
 const quantos = (n: number) => `${n} ${n === 1 ? 'lançamento' : 'lançamentos'}`
 
+const acimaDoLimite = computed(() => Math.max(0, selecionados.value.length - MAXIMO_EM_LOTE))
+const emMilhar = (n: number) => n.toLocaleString('pt-BR')
+
 function marcar(item: Lancamento, marcado: boolean) {
   if (marcado) marcados.add(item.id)
   else marcados.delete(item.id)
@@ -166,6 +169,9 @@ const aExcluir = computed(() => {
   if (!paraExcluir.value) return []
   return paraExcluir.value === 'selecionados' ? selecionados.value : [paraExcluir.value]
 })
+/** A lista recarregou e nenhum dos marcados continua nela. */
+const semMarcados = computed(() => emLote.value && !aExcluir.value.length)
+const foraDoLimite = computed(() => emLote.value && acimaDoLimite.value > 0)
 const deContaFixa = computed(() => aExcluir.value.filter((item) => item.contaFixa).length)
 const excluindo = ref(false)
 const erroAoExcluir = ref('')
@@ -177,7 +183,7 @@ function pedirExclusao(alvo: Lancamento | 'selecionados') {
 
 async function excluir() {
   const itens = aExcluir.value
-  if (!itens.length || excluindo.value) return
+  if (!itens.length || excluindo.value || foraDoLimite.value) return
   excluindo.value = true
   erroAoExcluir.value = ''
   try {
@@ -220,7 +226,9 @@ async function excluir() {
 
   <div
     class="flex flex-col gap-4 p-4 md:gap-6 md:p-8"
-    :class="modoDeSelecao ? 'max-md:pb-52' : 'max-md:pb-24'"
+    :class="
+      acimaDoLimite ? 'max-md:pb-72' : modoDeSelecao ? 'max-md:pb-52' : 'max-md:pb-24'
+    "
   >
     <section v-if="erro" class="rounded-2xl bg-erro-suave p-6 text-erro">
       <p class="mb-3 text-sm" role="alert">{{ erro }}</p>
@@ -344,11 +352,17 @@ async function excluir() {
             v-if="selecionados.length"
             type="button"
             :class="[botaoPerigo, 'excluir-selecionados ml-auto max-md:w-full']"
+            :disabled="acimaDoLimite > 0"
+            :aria-describedby="acimaDoLimite ? 'limite-do-lote' : undefined"
             @click="pedirExclusao('selecionados')"
           >
             <IconeMaterial nome="delete" class="!size-5" />
             Excluir selecionados
           </button>
+          <p v-if="acimaDoLimite" id="limite-do-lote" class="limite w-full text-sm text-erro" role="alert">
+            Dá para excluir até {{ emMilhar(MAXIMO_EM_LOTE) }} lançamentos por vez. Desmarque
+            {{ emMilhar(acimaDoLimite) }} para continuar.
+          </p>
         </div>
 
         <TabelaDeLancamentos
@@ -389,7 +403,16 @@ async function excluir() {
     :ocupada="excluindo"
     @fechar="paraExcluir = null"
   >
-    <p v-if="emLote" class="quantidade text-sm">
+    <p v-if="semMarcados" class="sem-marcados text-sm" role="status">
+      <template v-if="doMes">
+        Os lançamentos marcados não estão mais na lista. Eles podem ter sido excluídos ou alterados
+        em outra aba. Não há nada para excluir.
+      </template>
+      <template v-else>
+        Não foi possível atualizar a lista. Feche esta janela e tente novamente.
+      </template>
+    </p>
+    <p v-else-if="emLote" class="quantidade text-sm">
       {{ quantos(aExcluir.length) }}, total de
       {{ formatarCentavos(totalDosValores(aExcluir)) }}. Não dá para desfazer.
     </p>
@@ -407,7 +430,7 @@ async function excluir() {
       </template>
     </p>
     <p
-      v-if="erroAoExcluir"
+      v-if="erroAoExcluir && !(semMarcados && doMes)"
       class="mt-3 rounded-xl bg-erro-suave px-4 py-2 text-sm text-erro"
       role="alert"
     >
@@ -421,12 +444,13 @@ async function excluir() {
         :disabled="excluindo"
         @click="paraExcluir = null"
       >
-        Cancelar
+        {{ semMarcados ? 'Fechar' : 'Cancelar' }}
       </button>
       <button
+        v-if="!semMarcados"
         type="button"
         :class="[botaoPerigo, 'confirmar-exclusao']"
-        :disabled="excluindo || !aExcluir.length"
+        :disabled="excluindo || !aExcluir.length || foraDoLimite"
         @click="excluir"
       >
         {{ excluindo ? 'Excluindo...' : 'Excluir' }}

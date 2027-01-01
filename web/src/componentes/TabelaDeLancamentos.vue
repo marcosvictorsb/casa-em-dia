@@ -31,21 +31,21 @@ const acao =
 <template>
   <!-- No telefone cada linha vira um cartão. Os papéis mantêm a tabela para o leitor de tela -->
   <div
-    class="rounded-2xl border-borda md:overflow-x-auto md:border md:bg-white md:px-2 md:py-3 lg:px-6"
+    class="rounded-2xl border-borda md:overflow-x-auto md:border md:bg-white md:px-2 md:py-3 xl:px-6"
   >
     <table class="w-full text-left text-sm max-md:block" role="table">
       <thead class="text-xs text-texto-suave max-md:sr-only" role="rowgroup">
         <tr class="border-b border-borda" role="row">
-          <th role="columnheader" v-if="lancamentos.some(podeSelecionar)" scope="col" class="w-10 py-3 pr-3 md:max-lg:pr-1.5">
+          <th role="columnheader" v-if="lancamentos.some(podeSelecionar)" scope="col" class="w-10 py-3 pr-3 md:max-xl:pr-1">
             <span class="sr-only">Seleção</span>
           </th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Data</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Descrição</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Categoria</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5">Forma de pagamento</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Valor total</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Divisão</th>
-          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-lg:pr-1.5 text-right">Minha parte</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1">Data</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1">Descrição</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1">Categoria</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1">Forma de pagamento</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1 text-right">Valor total</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1 text-right">Divisão</th>
+          <th role="columnheader" scope="col" class="py-3 pr-3 md:max-xl:pr-1 text-right">Minha parte</th>
           <th role="columnheader" scope="col" class="py-3 text-right">Ações</th>
         </tr>
       </thead>
@@ -59,7 +59,7 @@ const acao =
           <td
             v-if="lancamentos.some(podeSelecionar)"
             role="cell"
-            class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-1 max-md:row-span-4 max-md:row-start-1 max-md:py-0"
+            class="py-3 pr-3 md:max-xl:pr-1 max-md:col-start-1 max-md:row-span-4 max-md:row-start-1 max-md:py-0"
             :class="!selecionando && 'max-md:hidden'"
           >
             <label
@@ -77,15 +77,15 @@ const acao =
           </td>
           <td
             role="cell"
-            class="py-3 pr-3 md:max-lg:pr-1.5 text-[13px] whitespace-nowrap text-texto-suave tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0"
+            class="py-3 pr-3 md:max-xl:pr-1 text-[13px] whitespace-nowrap text-texto-suave tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0"
           >
             {{ dataCurta(item.data) }}
           </td>
-          <td role="cell" class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-2 max-md:row-start-1 max-md:p-0 max-md:pr-3">
-            <div class="flex flex-wrap items-center gap-x-2">
+          <td role="cell" class="py-3 pr-3 md:max-xl:pr-1 max-md:col-start-2 max-md:row-start-1 max-md:p-0 max-md:pr-3">
+            <div class="flex flex-wrap items-center gap-x-2 md:min-w-30">
               <IconeMaterial v-if="ehPrivado(item, eu, percentualDono)" nome="lock" />
               <span
-                class="descricao font-semibold break-words"
+                class="descricao font-semibold wrap-anywhere"
                 :class="ehPrivado(item, eu, percentualDono) && 'max-md:max-w-[calc(100%-1.5rem)]'"
               >
                 {{ item.descricao }}
@@ -107,29 +107,29 @@ const acao =
           </td>
           <td
             role="cell"
-            class="py-3 pr-3 md:max-lg:pr-1.5 max-md:col-start-2 max-md:row-start-3 max-md:p-0 max-md:text-[13px] max-md:text-texto-suave"
+            class="py-3 pr-3 md:max-xl:pr-1 max-md:col-start-2 max-md:row-start-3 max-md:p-0 max-md:text-[13px] max-md:text-texto-suave"
           >
-            <span class="flex items-center gap-1.5 md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-0">
+            <span class="flex items-center gap-1.5 md:max-xl:flex-col md:max-xl:items-start md:max-xl:gap-0">
               <IconeMaterial :nome="iconeDaCategoria(item.categoria)" class="!size-5 text-primaria" />
               {{ item.categoria }}
             </span>
           </td>
           <td
             role="cell"
-            class="py-3 pr-3 md:max-lg:pr-1.5 text-[13px] text-texto-suave max-md:col-start-2 max-md:row-start-4 max-md:p-0"
+            class="py-3 pr-3 md:max-xl:pr-1 text-[13px] text-texto-suave max-md:col-start-2 max-md:row-start-4 max-md:p-0"
           >
-            <span class="flex items-center gap-1.5 md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-0">
+            <span class="flex items-center gap-1.5 md:max-xl:flex-col md:max-xl:items-start md:max-xl:gap-0">
               <IconeMaterial :nome="ICONES_DAS_FORMAS[item.formaPagamento]" />
               {{ FORMAS[item.formaPagamento] }}
             </span>
           </td>
           <td
             role="cell"
-            class="py-3 pr-3 md:max-lg:pr-1.5 text-right font-semibold whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-start-1 max-md:p-0 max-md:text-lg"
+            class="py-3 pr-3 md:max-xl:pr-1 text-right font-semibold whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-start-1 max-md:p-0 max-md:text-lg"
           >
             {{ formatarCentavos(item.valor) }}
           </td>
-          <td role="cell" class="py-3 pr-3 md:max-lg:pr-1.5 text-right max-md:col-start-3 max-md:row-start-2 max-md:p-0">
+          <td role="cell" class="py-3 pr-3 md:max-xl:pr-1 text-right max-md:col-start-3 max-md:row-start-2 max-md:p-0">
             <SeloDaDivisao
               :divisao="item.divisao"
               :eu="eu"
@@ -139,7 +139,7 @@ const acao =
           </td>
           <td
             role="cell"
-            class="minha-parte py-3 pr-3 md:max-lg:pr-1.5 text-right whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-span-2 max-md:row-start-3 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-texto-suave max-md:before:content-['Minha_parte']"
+            class="minha-parte py-3 pr-3 md:max-xl:pr-1 text-right whitespace-nowrap tabular-nums max-md:col-start-3 max-md:row-span-2 max-md:row-start-3 max-md:p-0 max-md:before:block max-md:before:text-xs max-md:before:text-texto-suave max-md:before:content-['Minha_parte']"
           >
             <span class="block font-semibold">
               {{ formatarCentavos(minhaParte(item, eu, percentualDono).valor) }}
@@ -153,8 +153,8 @@ const acao =
             class="py-3 text-right whitespace-nowrap max-md:col-span-3 max-md:col-start-1 max-md:row-start-5 max-md:p-0"
             :class="selecionando && 'max-md:hidden'"
           >
-            <!-- No tablet as ações ficam uma sobre a outra, para economizar largura -->
-            <div v-if="item.podeEditar" class="md:max-lg:flex md:max-lg:flex-col md:max-lg:items-end max-lg:max-md:block">
+            <!-- No tablet e no computador estreito as ações ficam uma sobre a outra, para economizar largura -->
+            <div v-if="item.podeEditar" class="md:max-xl:flex md:max-xl:flex-col md:max-xl:items-end max-lg:max-md:block">
               <button
                 type="button"
                 :class="[acao, 'text-primaria']"
@@ -174,7 +174,7 @@ const acao =
                 <IconeMaterial nome="delete" class="!size-5" />
               </button>
             </div>
-            <span v-else class="inline-block w-20 md:max-lg:w-16 text-xs whitespace-normal text-texto-suave max-md:w-auto">
+            <span v-else class="inline-block w-20 md:max-xl:w-16 text-xs whitespace-normal text-texto-suave max-md:w-auto">
               {{ item.previsto ? 'Disponível quando o mês chegar' : 'Só quem pagou altera' }}
             </span>
           </td>

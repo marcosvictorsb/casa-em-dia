@@ -532,5 +532,63 @@ describe('PaginaLancamentos', () => {
       await confirmar(tela)
       expect(tela.get('dialog .quantidade').text()).toContain('1 lançamento,')
     })
+
+    /** O 404 faz a tela recarregar com a janela aberta. */
+    async function excluirERecarregar(recarga: () => Response) {
+      let depois = false
+      const api = comLote({
+        'GET /api/lancamentos?mes=2026-12': () => (depois ? recarga() : doMes(lote)()),
+        [rota]: () => {
+          depois = true
+          return json({ erro: 'Lançamento não encontrado' }, 404)
+        },
+      })
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+      await tela.get('.excluir-selecionados').trigger('click')
+      await confirmar(tela)
+      return { tela, api }
+    }
+
+    it('se não sobrar nenhum marcado, explica em vez de contar zero', async () => {
+      const { tela } = await excluirERecarregar(doMes(lote.slice(2)))
+      const janela = tela.get('dialog')
+      expect(janela.get('.sem-marcados').text()).toContain('não estão mais na lista')
+      expect(janela.text()).not.toContain('0 lançamentos')
+      expect(janela.text()).not.toContain('R$')
+      expect(janela.find('.confirmar-exclusao').exists()).toBe(false)
+
+      await botao(tela, 'Fechar').trigger('click')
+      expect(tela.find('dialog').exists()).toBe(false)
+    })
+
+    it('se a lista não recarregar, não afirma que os marcados sumiram', async () => {
+      const { tela } = await excluirERecarregar(() => new Response('', { status: 500 }))
+      const janela = tela.get('dialog')
+      expect(janela.get('.sem-marcados').text()).toContain('Não foi possível atualizar a lista')
+      expect(janela.find('.confirmar-exclusao').exists()).toBe(false)
+    })
+
+    it('acima de 2000 marcados, desabilita, explica e não envia', { timeout: 60_000 }, async () => {
+      const muitos = Array.from({ length: 2001 }, (_, i) => gasto({ id: i + 1 }))
+      const api = comLote({ 'GET /api/lancamentos?mes=2026-12': doMes(muitos) })
+      const { tela } = await abrir('/lancamentos')
+      await marcarTodos(tela)
+
+      const excluir = () => tela.get('.excluir-selecionados')
+      expect(excluir().attributes('disabled')).toBeDefined()
+      expect(excluir().attributes('aria-describedby')).toBe('limite-do-lote')
+      expect(tela.get('#limite-do-lote').text().replace(/\s+/g, ' ')).toBe(
+        'Dá para excluir até 2.000 lançamentos por vez. Desmarque 1 para continuar.',
+      )
+      await excluir().trigger('click')
+      expect(tela.find('dialog').exists()).toBe(false)
+      expect(envios(api)).toHaveLength(0)
+
+      // Com exatamente 2000, o pedido pode ser feito
+      await tela.get('.selecionar').setValue(false)
+      expect(excluir().attributes('disabled')).toBeUndefined()
+      expect(tela.find('.limite').exists()).toBe(false)
+    })
   })
 })
