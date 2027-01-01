@@ -1,6 +1,6 @@
 import '@configs/env'
 import { criarPrisma } from '@infra/database/banco'
-import { criarCasaComUsuarios } from './usuarios'
+import { criarCasaComUsuarios } from '@domains/autenticacao/factories/criar.casa.com.usuarios.factory'
 
 const url = process.env.DATABASE_URL
 if (!url) {

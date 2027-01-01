@@ -65,7 +65,7 @@ Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
 - [x] **14.3 Leitura.**
 - [x] **14.4 Privados.**
 - [x] **14.5 Contas fixas.**
-- [ ] **14.6 Autenticação.**
+- [x] **14.6 Autenticação.**
 - [ ] **14.7 Webhook do GitHub.**
 - [ ] **14.8 Resumo e acerto.**
 - [ ] **14.9 Lançamentos.**

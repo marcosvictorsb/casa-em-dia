@@ -28,3 +28,13 @@ export function criarTransacao<Repositorios>(
       ),
   }
 }
+
+/** Sem travar a casa, no isolamento padrão do banco. Repete em deadlock. */
+export function criarTransacaoPadrao<Repositorios>(
+  banco: Banco,
+  ligar: (tx: Prisma.TransactionClient) => Repositorios,
+): ITransacao<Repositorios> {
+  return {
+    executar: (bloco) => repetirEmDeadlock(() => banco.$transaction((tx) => bloco(ligar(tx)))),
+  }
+}

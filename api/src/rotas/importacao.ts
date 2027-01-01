@@ -23,7 +23,6 @@ import type { Banco } from '@infra/database/banco'
 import { naCasaTravada } from '@infra/database/casa-travada'
 import { mesDeReferencia } from '@shared/mes'
 import { pessoaDoPapel } from '@shared/pessoa'
-import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { filtroDoUsuario } from '@infra/database/visibilidade'
 import { lerCorpo } from '@middlewares/corpo'
@@ -49,12 +48,12 @@ const corpoDaConfirmacao = corpoDaPrevia.extend({
   ),
 })
 
-export function rotasDeImportacao(banco: Banco, sessao: ReturnType<typeof criarSessao>) {
+export function rotasDeImportacao(banco: Banco, login: RequestHandler) {
   const rotas = Router()
   // O corpo só é lido depois do login, com um limite maior que o das outras rotas
   const antes: RequestHandler[] = [
     cookieParser(),
-    sessao.exigirLogin(banco),
+    login,
     express.json({ limit: '1mb' }),
   ]
 

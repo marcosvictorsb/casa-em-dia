@@ -5,7 +5,7 @@ import request from 'supertest'
 import { criarApp, type Dependencias } from '../../app'
 import { criarPrisma, type Banco } from '@infra/database/banco'
 import { esvaziar, prepararBancoDeTeste } from './banco-de-teste'
-import { criarCasaComUsuarios } from '../../usuarios'
+import { criarCasaComUsuarios } from '@domains/autenticacao/factories'
 
 export { criarApp, criarPrisma, esvaziar, prepararBancoDeTeste }
 export type { Banco, Dependencias }

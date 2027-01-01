@@ -1,5 +1,8 @@
+import { criarTokens } from '@adapters/services/token.service'
 import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
+import { makeExigirLogin } from '@domains/autenticacao/factories'
+import { rotasDeAutenticacao } from '@domains/autenticacao/routers'
 import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
@@ -8,10 +11,8 @@ import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
-import { rotasDeLogin } from './rotas/login'
 import { rotasDeResumo } from './rotas/resumo'
 import { rotasDoWebhookGithub } from './rotas/webhook-github'
-import { criarSessao } from './sessao'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -51,9 +52,10 @@ export function criarApp(dependencias: Dependencias) {
     app.use('/api', rotasDoWebhookGithub(segredoGithub, pastaAvisos))
   }
   app.use(exigirOrigem(origens))
-  const sessao = criarSessao(segredoJwt, producao)
+  const tokens = criarTokens(segredoJwt)
+  const login = makeExigirLogin(banco, tokens)
   // Antes do limite geral: a fatura é maior que os outros pedidos
-  app.use('/api', rotasDeImportacao(banco, sessao))
+  app.use('/api', rotasDeImportacao(banco, login))
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 
@@ -61,13 +63,13 @@ export function criarApp(dependencias: Dependencias) {
     res.json({ status: 'ok' })
   })
 
-  app.use('/api', rotasDeLogin(banco, sessao, producao))
-  app.use('/api', rotasDeLeitura({ banco, agora, login: sessao.exigirLogin(banco) }))
-  app.use('/api', rotasDeLancamentos(banco, sessao, agora))
-  app.use('/api', rotasDeContasFixas({ banco, agora, login: sessao.exigirLogin(banco) }))
-  app.use('/api', rotasPrivadas({ banco, agora, login: sessao.exigirLogin(banco) }))
-  app.use('/api', rotasDePercentual({ banco, agora, login: sessao.exigirLogin(banco) }))
-  app.use('/api', rotasDeResumo(banco, sessao, agora))
+  app.use('/api', rotasDeAutenticacao({ banco, agora, login, tokens, producao }))
+  app.use('/api', rotasDeLeitura({ banco, agora, login }))
+  app.use('/api', rotasDeLancamentos(banco, login, agora))
+  app.use('/api', rotasDeContasFixas({ banco, agora, login }))
+  app.use('/api', rotasPrivadas({ banco, agora, login }))
+  app.use('/api', rotasDePercentual({ banco, agora, login }))
+  app.use('/api', rotasDeResumo(banco, login, agora))
   if (pastaWeb) app.use(servirTelas(pastaWeb))
 
   app.use(tratarErro)

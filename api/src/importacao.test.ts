@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { criarApp } from './app'
 import type { Banco } from '@infra/database/banco'
 import { esvaziar, prepararBancoDeTeste } from './test/apoio/banco-de-teste'
-import { criarCasaComUsuarios } from './usuarios'
+import { criarCasaComUsuarios } from '@domains/autenticacao/factories'
 
 const ORIGEM = 'http://localhost:5173'
 const SEGREDO = 'segredo-so-de-teste-com-mais-de-32-caracteres'

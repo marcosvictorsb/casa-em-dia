@@ -1,5 +1,5 @@
 import { calcularSobra, dividir } from '@financeiro/dominio'
-import { Router, type Response } from 'express'
+import { Router, type RequestHandler, type Response } from 'express'
 import { z } from 'zod'
 import { makeGerarLancamentosDoMesInteractor } from '@domains/contas-fixas/factories'
 import { acertoDoMes } from '../acerto-do-mes'
@@ -7,7 +7,6 @@ import type { Banco } from '@infra/database/banco'
 import { naCasaTravada } from '@infra/database/casa-travada'
 import { mesDeReferencia, mesEmSaoPaulo } from '@shared/mes'
 import { pessoaDoPapel } from '@shared/pessoa'
-import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { lerCorpo } from '@middlewares/corpo'
 import { MAXIMO } from '@shared/limites'
@@ -27,11 +26,10 @@ const hojeEmSaoPaulo = (instante: Date) =>
 
 export function rotasDeResumo(
   banco: Banco,
-  sessao: ReturnType<typeof criarSessao>,
+  login: RequestHandler,
   agora: () => Date,
 ) {
   const rotas = Router()
-  const login = sessao.exigirLogin(banco)
 
   const geracao = makeGerarLancamentosDoMesInteractor(banco)
   const gerar = (usuario: UsuarioLogado, mesAtual: string) =>

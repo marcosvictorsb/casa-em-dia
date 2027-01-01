@@ -1,5 +1,5 @@
-// O token (JWT) e o cookie que o leva. As sessões no banco ficam em sessao.ts.
-import type { CookieOptions, Request } from 'express'
+// O token (JWT) e o cookie que o leva. As sessões no banco ficam em domains/autenticacao.
+import type { CookieOptions } from 'express'
 import { SignJWT, jwtVerify } from 'jose'
 
 export const COOKIE = 'sessao'
@@ -24,8 +24,7 @@ export function criarTokens(segredoJwt: string) {
     },
 
     /** Devolve a sessão e o dono dela, só se a assinatura e a validade conferem. */
-    async ler(req: Request) {
-      const token: unknown = req.cookies?.[COOKIE]
+    async ler(token: unknown) {
       if (typeof token !== 'string') return null
       try {
         const { payload } = await jwtVerify(token, chave, {

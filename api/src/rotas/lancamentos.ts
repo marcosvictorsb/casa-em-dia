@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express'
+import { Router, type RequestHandler, type Response } from 'express'
 import { z } from 'zod'
 import {
   PercentualRepository,
@@ -12,7 +12,6 @@ import { lancamentosDoMes } from '../lancamentos-do-mes'
 import { mesDeReferencia, mesEmSaoPaulo } from '@shared/mes'
 import { nomeDaForma } from '@shared/opcoes'
 import { pessoaDoPapel } from '@shared/pessoa'
-import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { filtroDoUsuario } from '@infra/database/visibilidade'
 import { lerCorpo } from '@middlewares/corpo'
@@ -62,11 +61,10 @@ type ComPagador = Omit<Lancamento, SoDoBanco> & {
 
 export function rotasDeLancamentos(
   banco: Banco,
-  sessao: ReturnType<typeof criarSessao>,
+  login: RequestHandler,
   agora: () => Date,
 ) {
   const rotas = Router()
-  const login = sessao.exigirLogin(banco)
   const geracao = makeGerarLancamentosDoMesInteractor(banco)
 
   rotas.get('/lancamentos', login, async (req, res) => {
