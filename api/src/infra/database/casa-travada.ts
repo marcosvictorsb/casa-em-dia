@@ -1,6 +1,6 @@
 import type { Banco } from './banco'
 import { repetirEmDeadlock } from './deadlock'
-import type { Prisma } from './gerado/prisma/client'
+import type { Prisma } from '../../gerado/prisma/client'
 
 /**
  * Transação com a linha da casa travada: pagamentos e mudanças de percentual da

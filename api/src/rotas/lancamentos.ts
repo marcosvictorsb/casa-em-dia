@@ -1,25 +1,24 @@
 import { Router, type Response } from 'express'
 import { z } from 'zod'
-import type { Banco } from '../banco'
-import { repetirEmDeadlock } from '../deadlock'
+import type { Banco } from '@infra/database/banco'
+import { repetirEmDeadlock } from '@infra/database/deadlock'
 import { gerarLancamentos } from '../geracao'
 import type { Lancamento, Papel, Prisma } from '../gerado/prisma/client'
 import { lancamentosDoMes } from '../lancamentos-do-mes'
-import { mesEmSaoPaulo } from '../mes'
-import { nomeDaForma } from '../opcoes'
+import { mesEmSaoPaulo } from '@shared/mes'
+import { nomeDaForma } from '@shared/opcoes'
 import { fixarPercentual, percentualDoMes } from '../percentual'
-import { pessoaDoPapel } from '../pessoa'
-import type { criarSessao, UsuarioLogado } from '../sessao'
-import { filtroDoUsuario } from '../visibilidade'
-import {
-  camposDoGasto,
-  colunasDoGasto,
-  idEditavel,
-  lerCorpo,
-  MAXIMO,
-  paraDivisao,
-  recusar,
-} from './gasto'
+import { pessoaDoPapel } from '@shared/pessoa'
+import type { criarSessao } from '../sessao'
+import type { UsuarioLogado } from '@shared/usuario'
+import { filtroDoUsuario } from '@infra/database/visibilidade'
+import { lerCorpo } from '@middlewares/corpo'
+import { idEditavel } from '@middlewares/id-editavel'
+import { recusar } from '@protocols/recusar'
+import { camposDoGasto } from '@shared/gasto/campos'
+import { colunasDoGasto } from '@shared/gasto/colunas'
+import { paraDivisao } from '@shared/gasto/divisao'
+import { MAXIMO } from '@shared/limites'
 import { lerMes, mesDeReferencia } from './leitura'
 
 // Campos a mais (id, casaId, pagoPorId, contaFixaId...) são descartados

@@ -1,10 +1,12 @@
 // Salário e reservas: privados. Toda consulta filtra pelo id do usuário do token.
 import { Router, type Response } from 'express'
 import { z } from 'zod'
-import type { Banco } from '../banco'
-import { naCasaTravada } from '../casa-travada'
-import type { criarSessao, UsuarioLogado } from '../sessao'
-import { lerCorpo, MAXIMO } from './gasto'
+import type { Banco } from '@infra/database/banco'
+import { naCasaTravada } from '@infra/database/casa-travada'
+import type { criarSessao } from '../sessao'
+import type { UsuarioLogado } from '@shared/usuario'
+import { lerCorpo } from '@middlewares/corpo'
+import { MAXIMO } from '@shared/limites'
 import { lerMes, mesDeReferencia } from './leitura'
 
 const corpoDaRenda = z.object({ valorCentavos: z.int().min(0).max(MAXIMO) })

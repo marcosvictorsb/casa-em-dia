@@ -13,7 +13,7 @@ COPY web/package.json web/
 FROM base AS dependencias
 COPY api/prisma api/prisma
 COPY api/prisma.config.ts api/
-COPY api/src/env.ts api/src/
+COPY api/src/configs/env.ts api/src/configs/
 RUN npm ci
 
 FROM dependencias AS construcao

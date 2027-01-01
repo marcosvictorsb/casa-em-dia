@@ -1,7 +1,7 @@
-import '../env'
+import '@configs/env'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { criarPrisma, type Banco } from '../banco'
+import { criarPrisma, type Banco } from '@infra/database/banco'
 
 /**
  * Banco só de teste, com as migrações aplicadas. Os testes apagam tudo, por isso
@@ -13,8 +13,8 @@ export function prepararBancoDeTeste(): Banco {
     throw new Error('Defina DATABASE_URL_TESTE no .env apontando para um banco *_teste')
   }
 
-  const raizDaApi = fileURLToPath(new URL('../..', import.meta.url))
-  const prisma = fileURLToPath(new URL('../../../node_modules/.bin/prisma', import.meta.url))
+  const raizDaApi = fileURLToPath(new URL('../../..', import.meta.url))
+  const prisma = fileURLToPath(new URL('../../../../node_modules/.bin/prisma', import.meta.url))
   execFileSync(prisma, ['migrate', 'deploy'], {
     cwd: raizDaApi,
     env: { ...process.env, DATABASE_URL: url },

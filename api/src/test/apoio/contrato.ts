@@ -1,10 +1,10 @@
 // Apoio dos testes de contrato. É o único arquivo deles que importa código da
 // API: se algo mudar de lugar, só os imports daqui mudam.
-import '../../env'
+import '@configs/env'
 import request from 'supertest'
 import { criarApp, type Dependencias } from '../../app'
-import { criarPrisma, type Banco } from '../../banco'
-import { esvaziar, prepararBancoDeTeste } from '../../testes/banco-de-teste'
+import { criarPrisma, type Banco } from '@infra/database/banco'
+import { esvaziar, prepararBancoDeTeste } from './banco-de-teste'
 import { criarCasaComUsuarios } from '../../usuarios'
 
 export { criarApp, criarPrisma, esvaziar, prepararBancoDeTeste }

@@ -1,6 +1,6 @@
 import argon2 from 'argon2'
 import { z } from 'zod'
-import type { Banco } from './banco'
+import type { Banco } from '@infra/database/banco'
 
 const PESSOAS = ['DONO', 'OUTRA'] as const
 

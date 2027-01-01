@@ -1,5 +1,5 @@
 import { PrismaMariaDb } from '@prisma/adapter-mariadb'
-import { PrismaClient } from './gerado/prisma/client'
+import { PrismaClient } from '../../gerado/prisma/client'
 
 export function criarPrisma(url: string) {
   const { hostname, port, username, password, pathname, searchParams } = new URL(url)

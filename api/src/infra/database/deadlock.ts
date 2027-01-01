@@ -1,4 +1,4 @@
-import { Prisma } from './gerado/prisma/client'
+import { Prisma } from '../../gerado/prisma/client'
 
 /** O MySQL pode desfazer uma gravação concorrente por deadlock, e aí basta repetir. */
 export async function repetirEmDeadlock<T>(gravar: () => Promise<T>): Promise<T> {

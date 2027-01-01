@@ -60,7 +60,7 @@ Detalhes em `TAREFA_10.md`.
 ## Estrutura da API
 Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
 - [x] **14.0 Testes de contrato.**
-- [ ] **14.1 Base.**
+- [x] **14.1 Base.**
 - [ ] **14.2 Percentual (modelo)**, com aprovação do padrão.
 - [ ] **14.3 Leitura.**
 - [ ] **14.4 Privados.**

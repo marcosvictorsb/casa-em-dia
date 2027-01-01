@@ -1,7 +1,7 @@
-import type { Banco } from './banco'
-import { repetirEmDeadlock } from './deadlock'
+import type { Banco } from '@infra/database/banco'
+import { repetirEmDeadlock } from '@infra/database/deadlock'
 import type { Prisma } from './gerado/prisma/client'
-import { diaNoMes, mesesEntre, somarMeses } from './mes'
+import { diaNoMes, mesesEntre, somarMeses } from '@shared/mes'
 import { fixarPercentual, percentualDoMes } from './percentual'
 
 const comMeses = { meses: { select: { mes: true } } } satisfies Prisma.ContaFixaInclude

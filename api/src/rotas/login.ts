@@ -7,10 +7,12 @@ import {
   type Options,
 } from 'express-rate-limit'
 import { z } from 'zod'
-import type { Banco } from '../banco'
-import { repetirEmDeadlock } from '../deadlock'
-import { pessoaDoPapel } from '../pessoa'
-import { COOKIE, criarSessao, opcoesDoCookie, type UsuarioLogado } from '../sessao'
+import type { Banco } from '@infra/database/banco'
+import { repetirEmDeadlock } from '@infra/database/deadlock'
+import { pessoaDoPapel } from '@shared/pessoa'
+import { COOKIE, opcoesDoCookie } from '@adapters/services/token.service'
+import type { criarSessao } from '../sessao'
+import type { UsuarioLogado } from '@shared/usuario'
 import { senhaNova } from '../usuarios'
 
 const credenciais = z.object({

@@ -8,9 +8,9 @@ import {
 import type { Prisma } from './gerado/prisma/client'
 import { lancamentosDoMes } from './lancamentos-do-mes'
 import { percentualDoMes } from './percentual'
-import { pessoaDoPapel } from './pessoa'
-import { paraDivisao } from './rotas/gasto'
-import type { UsuarioLogado } from './sessao'
+import { pessoaDoPapel } from '@shared/pessoa'
+import { paraDivisao } from '@shared/gasto/divisao'
+import type { UsuarioLogado } from '@shared/usuario'
 
 /**
  * Gastos do mês que a pessoa pode ver, o acerto entre as duas e o que já foi

@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { criarApp } from './app'
-import type { Banco } from './banco'
-import { lerConfig } from './config'
+import type { Banco } from '@infra/database/banco'
+import { lerConfig } from '@configs/config'
 
 let pasta: string
 

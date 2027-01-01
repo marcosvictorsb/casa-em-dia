@@ -1,7 +1,7 @@
 import type { Prisma } from './gerado/prisma/client'
-import { diaNoMes } from './mes'
-import type { UsuarioLogado } from './sessao'
-import { contasFixasVisiveis, filtroDoUsuario } from './visibilidade'
+import { diaNoMes } from '@shared/mes'
+import type { UsuarioLogado } from '@shared/usuario'
+import { contasFixasVisiveis, filtroDoUsuario } from '@infra/database/visibilidade'
 
 const comPagador = { pagoPor: { select: { papel: true } } } satisfies Prisma.LancamentoInclude
 

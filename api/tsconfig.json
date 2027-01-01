@@ -1,1 +1,17 @@
-{ "extends": "../tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["src", "tsup.config.ts", "prisma.config.ts"] }
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // Os mesmos apelidos de vitest.config.ts. O tsx e o tsup leem daqui.
+    "paths": {
+      "@adapters/*": ["./src/adapters/*"],
+      "@configs/*": ["./src/configs/*"],
+      "@domains/*": ["./src/domains/*"],
+      "@infra/*": ["./src/infra/*"],
+      "@middlewares/*": ["./src/middlewares/*"],
+      "@protocols/*": ["./src/protocols/*"],
+      "@shared/*": ["./src/shared/*"]
+    }
+  },
+  "include": ["src", "tsup.config.ts", "prisma.config.ts"]
+}

@@ -1,8 +1,8 @@
-import type { Banco } from './banco'
-import { naCasaTravada } from './casa-travada'
-import { repetirEmDeadlock } from './deadlock'
+import type { Banco } from '@infra/database/banco'
+import { naCasaTravada } from '@infra/database/casa-travada'
+import { repetirEmDeadlock } from '@infra/database/deadlock'
 import type { Prisma } from './gerado/prisma/client'
-import { somarMeses } from './mes'
+import { somarMeses } from '@shared/mes'
 
 const PERCENTUAL_INICIAL = 7000
 

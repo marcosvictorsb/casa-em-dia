@@ -1,10 +1,10 @@
-import './env'
+import '@configs/env'
 import { cartao, contasDaCasa, plano } from '../../dominio/src/exemplo.fixture'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { criarApp } from './app'
-import type { Banco } from './banco'
-import { esvaziar, prepararBancoDeTeste } from './testes/banco-de-teste'
+import type { Banco } from '@infra/database/banco'
+import { esvaziar, prepararBancoDeTeste } from './test/apoio/banco-de-teste'
 import { criarCasaComUsuarios } from './usuarios'
 
 const ORIGEM = 'http://localhost:5173'

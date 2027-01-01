@@ -1,4 +1,4 @@
-import type { FormaPagamento } from './gerado/prisma/client'
+import type { FormaPagamento } from '../gerado/prisma/client'
 
 /** Lista fixa, igual para as duas pessoas. */
 export const CATEGORIAS = [

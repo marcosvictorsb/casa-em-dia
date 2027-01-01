@@ -1,8 +1,8 @@
-import './env'
+import '@configs/env'
 import { fileURLToPath } from 'node:url'
 import { criarApp } from './app'
-import { criarPrisma } from './banco'
-import { lerConfig } from './config'
+import { criarPrisma } from '@infra/database/banco'
+import { lerConfig } from '@configs/config'
 
 const { urlBanco, porta, endereco, proxy, ...config } = lerConfig(process.env)
 

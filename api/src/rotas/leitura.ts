@@ -1,9 +1,10 @@
 import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
-import type { Banco } from '../banco'
-import type { criarSessao, UsuarioLogado } from '../sessao'
-import { CATEGORIAS, NOMES_DAS_FORMAS } from '../opcoes'
-import { pessoaDoPapel } from '../pessoa'
+import type { Banco } from '@infra/database/banco'
+import type { criarSessao } from '../sessao'
+import type { UsuarioLogado } from '@shared/usuario'
+import { CATEGORIAS, NOMES_DAS_FORMAS } from '@shared/opcoes'
+import { pessoaDoPapel } from '@shared/pessoa'
 
 export const mesDeReferencia = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)
 

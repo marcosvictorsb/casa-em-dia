@@ -1,11 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import type { Banco } from '../banco'
+import type { Banco } from '@infra/database/banco'
 import { gerarLancamentos } from '../geracao'
-import { mesEmSaoPaulo } from '../mes'
+import { mesEmSaoPaulo } from '@shared/mes'
 import { mudarPercentual, percentualDoMes } from '../percentual'
-import type { criarSessao, UsuarioLogado } from '../sessao'
-import { lerCorpo, recusar } from './gasto'
+import type { criarSessao } from '../sessao'
+import type { UsuarioLogado } from '@shared/usuario'
+import { lerCorpo } from '@middlewares/corpo'
+import { recusar } from '@protocols/recusar'
 import { lerMes, mesDeReferencia } from './leitura'
 
 // Só digitado. Calcular pelos salários deixaria o dono descobrir o da outra pessoa,

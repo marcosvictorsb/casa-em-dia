@@ -1,5 +1,5 @@
-import './env'
-import { criarPrisma } from './banco'
+import '@configs/env'
+import { criarPrisma } from '@infra/database/banco'
 import { criarCasaComUsuarios } from './usuarios'
 
 const url = process.env.DATABASE_URL

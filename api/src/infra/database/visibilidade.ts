@@ -1,5 +1,5 @@
-import type { Prisma } from './gerado/prisma/client'
-import type { UsuarioLogado } from './sessao'
+import type { Prisma } from '../../gerado/prisma/client'
+import type { UsuarioLogado } from '@shared/usuario'
 
 /**
  * Filtro dos lançamentos que a pessoa pode ver: os que ela pagou e os pagos pela

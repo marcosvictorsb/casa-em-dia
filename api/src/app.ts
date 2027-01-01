@@ -1,7 +1,7 @@
 import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
-import type { Banco } from './banco'
-import { exigirOrigem } from './origem'
+import type { Banco } from '@infra/database/banco'
+import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeContasFixas } from './rotas/contas-fixas'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
@@ -12,7 +12,7 @@ import { rotasPrivadas } from './rotas/privados'
 import { rotasDeResumo } from './rotas/resumo'
 import { rotasDoWebhookGithub } from './rotas/webhook-github'
 import { criarSessao } from './sessao'
-import { cabecalhosDeSeguranca, servirTelas } from './web'
+import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
   banco: Banco
