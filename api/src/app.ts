@@ -4,6 +4,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import { makeExigirLogin } from '@domains/autenticacao/factories'
 import { rotasDeAutenticacao } from '@domains/autenticacao/routers'
 import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
+import { rotasDeLancamentos } from '@domains/lancamentos/routers'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
 import { rotasPrivadas } from '@domains/privados/routers'
@@ -12,7 +13,6 @@ import { rotasDoWebhookGithub } from '@domains/webhook-github/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeImportacao } from './rotas/importacao'
-import { rotasDeLancamentos } from './rotas/lancamentos'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -65,7 +65,7 @@ export function criarApp(dependencias: Dependencias) {
 
   app.use('/api', rotasDeAutenticacao({ banco, agora, login, tokens, producao }))
   app.use('/api', rotasDeLeitura({ banco, agora, login }))
-  app.use('/api', rotasDeLancamentos(banco, login, agora))
+  app.use('/api', rotasDeLancamentos({ banco, agora, login }))
   app.use('/api', rotasDeContasFixas({ banco, agora, login }))
   app.use('/api', rotasPrivadas({ banco, agora, login }))
   app.use('/api', rotasDePercentual({ banco, agora, login }))

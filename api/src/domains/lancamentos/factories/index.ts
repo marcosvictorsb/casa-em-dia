@@ -1,0 +1,5 @@
+export * from './atualizar.lancamento.factory'
+export * from './criar.lancamento.factory'
+export * from './excluir.lancamento.factory'
+export * from './excluir.lancamentos.lote.factory'
+export * from './listar.lancamentos.factory'
