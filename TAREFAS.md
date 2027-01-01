@@ -56,3 +56,18 @@ Detalhes em `TAREFA_10.md`.
 - [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
 - [~] **13. Layout responsivo** (`frontend`): uso no telefone, ver `RESPONSIVO.md`. Falta o teste no aparelho.
+
+## Estrutura da API
+Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
+- [ ] **14.0 Testes de contrato.**
+- [ ] **14.1 Base.**
+- [ ] **14.2 Percentual (modelo)**, com aprovação do padrão.
+- [ ] **14.3 Leitura.**
+- [ ] **14.4 Privados.**
+- [ ] **14.5 Contas fixas.**
+- [ ] **14.6 Autenticação.**
+- [ ] **14.7 Webhook do GitHub.**
+- [ ] **14.8 Resumo e acerto.**
+- [ ] **14.9 Lançamentos.**
+- [ ] **14.10 Importação da fatura.**
+- [ ] **14.11 Acabamento.**
