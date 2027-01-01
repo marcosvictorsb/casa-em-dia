@@ -5,7 +5,36 @@
 #   scripts/atualizar.sh --forcar   compila e sobe mesmo assim
 set -euo pipefail
 
+# Para o aviso no Discord
+MOTIVO=
+VERSAO=
+ALVO=
+ENVIAR_AVISO=1
+
+avisar_resultado() {
+  local codigo=$? duracao texto= link app
+  [[ -n $ENVIAR_AVISO ]] || return 0
+  duracao="$((SECONDS / 60)) min $((SECONDS % 60)) s"
+  if [[ -n $VERSAO ]]; then
+    link=$(link_do_commit "$ALVO")
+    texto="**Versão:** \`${ALVO:0:7}\` ${VERSAO}"$'\n'
+    [[ -z $link ]] || texto+="[Ver o que mudou]($link)"$'\n'
+  fi
+
+  if ((codigo == 0)); then
+    app=$(do_env PROD_APP_ORIGIN) || app=
+    texto+="**Duração:** $duracao"$'\n\n'"Tudo no ar e respondendo. Boas contas! 💰"
+    [[ -z $app ]] || texto+=$'\n'"[Abrir o app]($app)"
+    notificar '🏠✅ Casa em Dia atualizada' 3066993 "$texto"
+  else
+    texto+="**O que houve:** ${MOTIVO:-um comando falhou no meio da atualização.}"$'\n\n'
+    texto+="Para investigar, no servidor:"$'\n'"\`journalctl -u casa-em-dia-atualizar -n 50\`"
+    notificar '🚨 Casa em Dia: a atualização falhou' 15158332 "$texto"
+  fi
+}
+
 parar() {
+  MOTIVO=$1
   echo "Atualização interrompida: $1" >&2
   exit 1
 }
@@ -48,6 +77,8 @@ atualizar() {
   esac
 
   source scripts/producao.sh
+  source scripts/notificar.sh
+  trap avisar_resultado EXIT
 
   # Em .git, que o container não alcança
   exec 9> .git/atualizar.trava
@@ -66,12 +97,15 @@ atualizar() {
   publicado=$(cat .git/commit-publicado 2> /dev/null || true)
   if [[ $publicado == "$alvo" && -z $forcar ]]; then
     echo "Já publicado: ${alvo:0:7}. Nada a fazer."
+    ENVIAR_AVISO=
     return 0
   fi
   git merge-base --is-ancestor HEAD "$alvo" ||
     parar 'há commits nesta pasta que não estão na main do GitHub.'
 
-  echo "Atualizando para $(git log -1 --format='%h %s' "$alvo")"
+  ALVO=$alvo
+  VERSAO=$(git log -1 --format=%s "$alvo")
+  echo "Atualizando para ${alvo:0:7} $VERSAO"
   echo 'Backup do banco:'
   scripts/backup.sh
   git merge --quiet --ff-only "$alvo"

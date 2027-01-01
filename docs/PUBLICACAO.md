@@ -165,6 +165,21 @@ scripts/atualizar.sh --forcar    # compila e sobe mesmo assim
 - Evite force-push na `main`: a pasta do servidor teria de ser ajustada à mão.
 - Mudanças nas unidades do systemd precisam ser copiadas de novo (passo 4).
 
+### Aviso no Discord
+
+Ao fim de cada publicação, o `scripts/atualizar.sh` manda ao canal um cartão:
+verde, com o commit publicado, a duração e o link do app, ou vermelho, com o
+motivo da falha. Para ligar, no `.env.producao` do
+servidor:
+
+```
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+```
+
+O endereço é secreto: quem o tiver publica no canal. Não o coloque em arquivo
+versionado. Não há aviso se o servidor estiver desligado ou se a atualização não
+chegar a começar.
+
 **Se o app cair depois de uma atualização**, veja `journalctl` acima e os logs de
 `app` e `migrar` (próxima seção). Não há volta automática, porque as migrações já
 podem ter mudado o banco. O caminho normal é corrigir ou reverter com
