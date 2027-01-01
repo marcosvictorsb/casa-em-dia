@@ -1,63 +1,32 @@
-# Nova estrutura da API (tarefa 14)
+# Estrutura da API
 
-Padrão para reorganizar a `api/` no modelo do `track-okr-api`. O exemplo no
-código é `api/src/domains/percentual/`.
+Organização em camadas, no modelo do `track-okr-api`. Exemplos no código:
+`api/src/domains/percentual/` (o menor completo) e `domains/lancamentos/`.
 
-## Objetivo
-
-Separar o que hoje está misturado nos arquivos de rota (validação, regra, acesso
-ao banco e resposta HTTP) em camadas com uma responsabilidade cada.
-
-**É só reorganização.** Os endereços, os dados aceitos, as respostas, o banco e
-as telas continuam iguais. Quem usa o app não percebe diferença.
-
-## Como está hoje
-
-- `api/src/rotas/`: 10 arquivos; os maiores são `importacao.ts` (240 linhas),
-  `lancamentos.ts` (225) e `contas-fixas.ts` (196).
-- `api/src/`: arquivos soltos de apoio (`geracao.ts`, `sessao.ts`,
-  `visibilidade.ts`, `percentual.ts`, etc.).
-- Testes: quase todos chamam a API por HTTP, com banco de teste. Isso é a nossa
-  rede de segurança para mudar por dentro.
-
-## Como vai ficar
+## Pastas
 
 ```text
 api/src/
   app.ts  servidor.ts  criar-usuarios.ts
-  configs/          ambiente, rotas, segurança, tratamento de erros
-  middlewares/      login, origem, validação do corpo
-  protocols/        presenter, tipos HTTP, transação e dependências
-  adapters/services/  senha (Argon2), token (JWT), log
-  infra/database/   conexão do Prisma, trava da casa, repetição em deadlock
-  shared/           mês, pessoa, usuário, opções, gasto, validação
-  domains/
-    autenticacao/
-    percentual/
-    leitura/
-    privados/        salário e reservas
-    contas-fixas/
-    lancamentos/
-    importacao/
-    resumo/          resumo e acerto
-    webhook-github/
-  test/             apoio dos testes
+  configs/           ambiente (.env), cabeçalhos e telas, erro 500
+  middlewares/       login, origem (CSRF), limite de tentativas, assinatura
+  protocols/         presenter, tipos HTTP, transação e dependências
+  adapters/services/ senha (Argon2) e token (JWT)
+  infra/database/    conexão, transação, trava da casa, deadlock, visibilidade
+  shared/            mês, pessoa, usuário, id da URL, opções, gasto, validação
+  domains/           autenticacao, percentual, leitura, privados, contas-fixas,
+                     lancamentos, importacao, resumo, webhook-github
+  gerado/            cliente do Prisma (não versionado)
+  test/
+    apoio/           banco de teste, usuários de teste e ajudantes
+    contrato/        status e corpo de cada endereço, por HTTP
+    integracao/      API por HTTP, transação e repositories, com banco de teste
+    unit/            interactors e apoio, sem banco
 ```
 
-Cada pasta de `domains/` tem só o que usa:
+`api/prisma/` tem o esquema e as migrações.
 
-```text
-routers/       endereços e middlewares
-controllers/   lê o pedido, chama o interactor, devolve a resposta
-usecases/      interactors: a regra do caso de uso
-repository/    consultas com Prisma
-entity/        tipos, constantes e regras do assunto
-schemas/       validação com Zod
-interfaces/    contratos entre as camadas
-factories/     monta as peças
-```
-
-Fluxo de um pedido:
+## Fluxo de um pedido
 
 ```text
 router -> middleware -> controller -> interactor -> repository -> banco
@@ -65,13 +34,26 @@ router -> middleware -> controller -> interactor -> repository -> banco
                                       presenter -> resposta
 ```
 
-`dominio/` (cálculos puros) e `web/` não mudam. `api/prisma/` fica onde está,
-para não mexer nas migrações nem na publicação.
+Cada pasta de `domains/` tem só o que usa:
 
-## Nomenclatura
+| Pasta | Faz | Não faz |
+|---|---|---|
+| `routers/` | endereço, método e middlewares | regra ou consulta |
+| `controllers/` | repassa o usuário do token e os dados crus, e envia a resposta | validar ou decidir o resultado |
+| `usecases/` | interactors: permissão, validação, regra e transação | conhecer Express ou Prisma |
+| `repository/` | consultas Prisma | decidir o status HTTP |
+| `entity/` | tipos, constantes e regras do assunto | acessar o banco |
+| `schemas/` | validação com Zod | |
+| `interfaces/` | contratos entre as camadas | |
+| `factories/` | monta as peças | regra |
 
-Segue o seu padrão: palavras separadas por ponto, sufixo em inglês dizendo a
-camada, assunto em português.
+Duas exceções, só de tipo (somem na compilação):
+
+- `entity/` e `shared/` importam os tipos de enum de `gerado/` (`Papel`,
+  `TipoDivisao`, `FormaPagamento`), para não repetir a lista do esquema.
+- `resumo/factories/repositorios.do.acerto.ts` usa o tipo da transação.
+
+## Nomes
 
 | O quê | Arquivo | Nome no código |
 |---|---|---|
@@ -80,228 +62,79 @@ camada, assunto em português.
 | Interactor | `criar.lancamento.interactor.ts` | `CriarLancamentoInteractor.execute()` |
 | Repository | `lancamento.repository.ts` | `LancamentoRepository` |
 | Entity | `lancamento.entity.ts` | `LancamentoEntity` |
-| Schema | `schemas/criar.lancamento.ts` | `criarLancamentoSchema` |
+| Schema | `schemas/lancamento.ts` | `lancamentoSchema` |
 | Interface do caso | `criar.lancamento.interface.ts` | `InputCriarLancamento`, `CriarLancamentoInteractorDependencies` |
-| Interface comum | `default.interfaces.ts` | `ILancamentoRepository`, `DaCasa` |
+| Interface comum | `default.interfaces.ts` | `ILancamentoRepository` |
 | Factory | `criar.lancamento.factory.ts` | `makeCriarLancamentoController(deps)` |
 
-Outras regras:
-
-- Pastas em minúsculas, com hífen quando houver duas palavras (`contas-fixas`).
-- Classes em `PascalCase`; variáveis e métodos em `camelCase`.
-- Cada pasta de camada tem um `index.ts` que exporta o conteúdo dela.
-- Um caso de uso = um controller, um interactor, uma factory e uma interface.
-  Repository e entity são um por assunto.
-- Não há camada de gateway: o interactor recebe os repositories direto, pela
-  interface.
-- Importações entre áreas usam os apelidos (`@domains/...`, `@protocols/...`).
-
-## Responsabilidade de cada camada
-
-| Camada | Faz | Não faz |
-|---|---|---|
-| Router | endereço, método e middlewares | regra ou consulta |
-| Controller | repassa o usuário do token e os dados crus do pedido, e envia a resposta | validar ou decidir o resultado |
-| Interactor | permissão, validação da entrada, regra e transação; recebe repositories (por interface), relógio e, se usar, log; usa os cálculos de `dominio/` | conhecer Express ou Prisma |
-| Repository | consultas Prisma; devolve entity ou valor simples | decidir o status HTTP |
-| Presenter | formato das respostas | regra |
+- Palavras separadas por ponto, sufixo em inglês e assunto em português. Pastas
+  em minúsculas, com hífen.
+- Cada pasta de camada tem um `index.ts`. Entre áreas, use os apelidos
+  (`@domains/...`, `@shared/...`), definidos em `api/tsconfig.json` e
+  `vitest.config.ts`.
+- Um caso de uso = controller, interactor, factory e interface. Repository e
+  entity são um por assunto. Não há camada de gateway.
 
 ## Contratos
 
 - **Entrada:** corpo, parâmetros e consulta chegam ao interactor como `unknown`.
-  Ele confere a permissão e depois valida com o schema (campos recusados:
-  `camposComErro`), na ordem em que os erros devem aparecer.
-- **Repository:** recebe `Prisma.TransactionClient`, que serve para a conexão
-  normal e para a transação. O que não pode rodar dentro de transação (repetir em
-  deadlock) fica em uma classe que exige `Banco`, como
-  `PercentualRepositoryForaDeTransacao`.
-- **Transação:** o interactor recebe `ITransacaoDaCasa<{ ... }>`
-  (`protocols/transacao.ts`) e chama `executar(casaId, bloco)`. A casa fica
-  travada e o bloco recebe os repositories ligados à transação. Quem monta é a
-  factory, com `criarTransacaoDaCasa`.
-- **Transação sem travar a casa:** `ITransacao`, montada com `criarTransacao`.
-  Mesmo isolamento e repetição em deadlock; o bloco trava o que precisar.
+  Ele confere a permissão e depois valida, na ordem em que os erros devem
+  aparecer (campos recusados: `camposComErro`).
+- **Respostas:** pelo `Presenter`, com erros no formato `{ erro, campos }`.
+- **Repository:** recebe `Prisma.TransactionClient`, que serve para a conexão e
+  para a transação. O que repete em deadlock fora de transação fica em uma classe
+  que exige `Banco` (`PercentualRepositoryForaDeTransacao`).
+- **Transação:** o interactor recebe `ITransacaoDaCasa` (trava a casa) ou
+  `ITransacao`, de `protocols/transacao.ts`. A factory monta com
+  `criarTransacaoDaCasa`, `criarTransacao` ou `criarTransacaoPadrao`.
 - **Dependências:** factories recebem `Dependencias` (banco e relógio); routers,
-  `DependenciasDasRotas` (mais o `login`). Ambos em `protocols/dependencias.ts`.
-- **Controller:** o tipo é `{ interactor: Pick<XInteractor, 'execute'> }`.
+  `DependenciasDasRotas` (mais o `login`).
+- **Erros inesperados:** o interactor deixa subir. `configs/erros.ts` responde
+  500 e registra só o código ou o nome. Nunca registre mensagem de erro, corpo
+  de pedido ou valores.
 
-## Arquivos de um domínio completo
+## Como criar um caso de uso
 
-Exemplo: `domains/lancamentos/`, com os cinco casos de uso de hoje (listar,
-criar, atualizar, excluir e excluir em lote).
+Exemplo: `arquivar.lancamento`. Copie os arquivos de
+`excluir.lancamento`, que é o caso mais curto.
 
-```text
-domains/lancamentos/
-  routers/index.ts
-  controllers/
-    listar.lancamentos.controller.ts
-    criar.lancamento.controller.ts
-    atualizar.lancamento.controller.ts
-    excluir.lancamento.controller.ts
-    excluir.lancamentos.lote.controller.ts
-    index.ts
-  usecases/          os mesmos cinco nomes, com .interactor.ts, e index.ts
-  factories/         os mesmos cinco nomes, com .factory.ts, e index.ts
-  interfaces/        os mesmos cinco nomes, com .interface.ts,
-                     default.interfaces.ts e index.ts
-  repository/lancamento.repository.ts
-  entity/lancamento.entity.ts
-  schemas/
-    criar.lancamento.ts
-    atualizar.lancamento.ts
-    excluir.lancamentos.lote.ts
-    index.ts
-```
-
-## Casos de uso de cada domínio
-
-Cada um vira um conjunto de arquivos como o de cima.
-
-| Domínio | Casos de uso |
-|---|---|
-| `autenticacao` | `entrar`, `sair`, `trocar.senha`, `buscar.usuario.logado` |
-| `percentual` | `buscar.percentual`, `definir.percentual` |
-| `leitura` | `listar.pessoas`, `listar.opcoes` |
-| `privados` | `listar.rendas`, `salvar.renda`, `excluir.renda`, `listar.reservas`, `criar.reserva`, `atualizar.reserva`, `excluir.reserva` |
-| `contas-fixas` | `listar.contas.fixas`, `criar.conta.fixa`, `atualizar.conta.fixa`, `ativar.conta.fixa`, `gerar.lancamentos.do.mes` |
-| `lancamentos` | `listar.lancamentos`, `criar.lancamento`, `atualizar.lancamento`, `excluir.lancamento`, `excluir.lancamentos.lote` |
-| `importacao` | `previsualizar.fatura`, `importar.fatura` |
-| `resumo` | `buscar.resumo`, `registrar.pagamento`, `desfazer.pagamento` |
-| `webhook-github` | `pedir.atualizacao` |
-
-## Um caso completo: excluir lançamento
-
-```ts
-// routers/index.ts
-rotas.delete('/lancamentos/:id', login, (req, res) => excluir.excluir(req, res))
-
-// controllers/excluir.lancamento.controller.ts
-export class ExcluirLancamentoController {
-  constructor(private params: ExcluirLancamentoControllerDependencies) {}
-
-  async excluir(req: Request, res: Response) {
-    const resposta = await this.params.interactor.execute({
-      usuario: res.locals.usuario, // vem do token, nunca da tela
-      id: req.params.id,
-    })
-    res.status(resposta.status).json(resposta.body)
-  }
-}
-
-// interfaces/excluir.lancamento.interface.ts
-export interface InputExcluirLancamento {
-  usuario: UsuarioLogado
-  id: unknown
-}
-export type ExcluirLancamentoInteractorDependencies = {
-  lancamentos: ILancamentoRepository // a interface, não a classe do Prisma
-  presenter: IPresenter
-}
-export type ExcluirLancamentoControllerDependencies = {
-  interactor: Pick<ExcluirLancamentoInteractor, 'execute'>
-}
-
-// usecases/excluir.lancamento.interactor.ts
-export class ExcluirLancamentoInteractor {
-  constructor(private params: ExcluirLancamentoInteractorDependencies) {}
-
-  async execute({ usuario, id }: InputExcluirLancamento): Promise<HttpResponse> {
-    const { lancamentos, presenter } = this.params
-    const lido = idSchema.safeParse(id)
-    const lancamento = lido.success ? await lancamentos.buscarVisivel(usuario, lido.data) : null
-    if (!lancamento) return presenter.notFound('Lançamento não encontrado')
-    if (lancamento.pagoPorId !== usuario.id) {
-      return presenter.forbidden('Somente quem pagou pode editar ou excluir')
-    }
-    const excluiu = await lancamentos.excluirDoPagador(usuario, lancamento.id)
-    return excluiu ? presenter.noContent() : presenter.notFound('Lançamento não encontrado')
-  }
-}
-
-// repository/lancamento.repository.ts
-export class LancamentoRepository implements ILancamentoRepository {
-  constructor(private banco: Prisma.TransactionClient) {}
-
-  // O usuário é o primeiro parâmetro, obrigatório, em toda consulta
-  async excluirDoPagador(usuario: UsuarioLogado, id: number) {
-    const { count } = await this.banco.lancamento.deleteMany({
-      where: { id, casaId: usuario.casaId, pagoPorId: usuario.id },
-    })
-    return count > 0
-  }
-}
-
-// factories/excluir.lancamento.factory.ts
-export function makeExcluirLancamentoController({ banco }: Dependencias) {
-  const interactor = new ExcluirLancamentoInteractor({
-    lancamentos: new LancamentoRepository(banco),
-    presenter: new Presenter(),
-  })
-  return new ExcluirLancamentoController({ interactor })
-}
-```
-
-O trecho é um modelo: o schema do id e os demais métodos entram na
-implementação.
-
-O `Presenter` devolve os erros no formato que as telas já esperam
-(`{ erro, campos }`), e não `{ message }` como no `track-okr-api`.
-
-## Testes
-
-```text
-api/src/test/
-  apoio/             banco de teste, usuários de teste e ajudantes
-  contrato/          status e corpo de cada endereço, por HTTP
-  integracao/        transação e repositories, com o banco de teste
-  unit/percentual/
-    usecases/definir.percentual.interactor.test.ts
-    mocks/percentual.repository.mock.ts
-```
-
-Cada interactor tem teste unitário com repository falso. Cada repository tem
-teste de integração com duas casas ou dois usuários. Os testes antigos ainda
-soltos em `api/src/` continuam valendo.
-
-## Diferenças em relação ao track-okr-api
-
-| Ponto | Lá | Aqui | Motivo |
-|---|---|---|---|
-| Banco | Sequelize e pasta `model` | Prisma, sem `model` | trocar de ORM mexe com os dados reais sem ganho de estrutura |
-| Filtros do repository | entram só se o valor vier preenchido | usuário logado obrigatório | um filtro vazio não pode mostrar dados do outro |
-| Factories | criam tudo ao importar | recebem banco e relógio | os testes injetam os deles |
-| Gateway | entre o interactor e os repositories | não existe | na maioria dos casos só repassaria a chamada |
-| Logs e erro 500 | registram os dados e o erro | sem valores, salários ou erro bruto | privacidade |
+1. Se mudar o banco, crie uma **migração nova** em `api/prisma/`.
+2. `schemas/`: o formato do corpo, se houver.
+3. `interfaces/arquivar.lancamento.interface.ts`: `Input...` (com
+   `usuario: UsuarioLogado` e os dados como `unknown`) e as dependências do
+   interactor e do controller (`Pick<XInteractor, 'execute'>`). Método novo do
+   repository entra em `default.interfaces.ts`.
+4. `repository/`: a consulta, com o usuário como primeiro parâmetro. **Todo
+   filtro usa o usuário do token**, nunca um id enviado pela tela.
+5. `usecases/arquivar.lancamento.interactor.ts`: permissão, validação, regra e
+   resposta pelo `presenter`. Cálculo de divisão, acerto ou sobra vem de
+   `dominio/`.
+6. `controllers/`: passa `res.locals.usuario` e os dados do pedido, e responde.
+7. `factories/`: `makeArquivarLancamentoController(deps)`.
+8. Exporte nos `index.ts` e registre o endereço em `routers/index.ts`, com
+   `login`. Domínio novo: registre o router em `app.ts`.
+9. Testes:
+   - `test/unit/<domínio>/usecases/`, com repository falso de `mocks/`;
+   - `test/integracao/`, o repository com os dois usuários;
+   - `test/contrato/`, status e corpo de cada resposta, com os dois usuários.
+10. `npm test`, `npm run lint`, `npm run typecheck` e `npm run build`.
 
 ## Regras que não podem quebrar
 
 As do `CLAUDE.md`, em especial:
 
-- toda consulta filtra pelo usuário do token, nunca por um id vindo da tela;
+- toda consulta filtra pelo usuário do token;
 - cada rota testada com os dois usuários;
 - dinheiro em centavos inteiros;
-- transações e travas continuam envolvendo as mesmas operações de hoje.
+- os testes de `test/contrato/` fixam o comportamento: só mudam quando o
+  comportamento muda de propósito.
 
-## Tarefas
+## Exceções registradas
 
-Estão em `TAREFA_14.md`, uma a uma, com o que sai de onde e o critério de pronto.
-
-## Cuidados
-
-- **Publicação:** um push na `main` publica sozinho. Eu só envio quando você
-  pedir.
-- **Build de produção:** os apelidos de caminho precisam funcionar no `tsup` e
-  no Docker. Por isso a imagem é conferida na 14.1 e no fim.
-- **Trabalho em paralelo:** evitar mudanças de funcionalidade na `api/` enquanto
-  a reorganização estiver aberta, para não haver conflito.
-- **Volume:** haverá mais arquivos, e uma mudança simples passa por várias
-  camadas. É o preço do padrão.
-
-## Decisões em aberto
-
-1. **ORM:** manter o Prisma (recomendo) ou trocar para Sequelize.
-2. **Nomes:** sufixo em inglês com assunto em português (recomendo) ou tudo em
-   inglês.
-3. **Ritmo:** parar depois da 14.2 para você aprovar e depois fazer o resto
-   direto (recomendo), ou parar a cada tarefa.
-4. **Envio:** um push no final (recomendo) ou um a cada tarefa.
+- `middlewares/validar-troca-de-senha.ts` valida antes do interactor, de
+  propósito: um corpo inválido não gasta tentativa no limite.
+- Nomes de middlewares e utilitários com mais de uma palavra usam hífen
+  (`limite-de-tentativas.ts`, `casa-travada.ts`). O ponto separa as partes dos
+  arquivos de caso de uso.
+- `criar-usuarios.ts` mostra a mensagem de erro no terminal, para dizer o que
+  falta preencher. Não é log do servidor.

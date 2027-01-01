@@ -1,6 +1,6 @@
 import { criarTokens } from '@adapters/services/token.service'
 import cookieParser from 'cookie-parser'
-import express, { type ErrorRequestHandler } from 'express'
+import express from 'express'
 import { makeExigirLogin } from '@domains/autenticacao/factories'
 import { rotasDeAutenticacao } from '@domains/autenticacao/routers'
 import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
@@ -13,6 +13,7 @@ import { rotasDeResumo } from '@domains/resumo/routers'
 import { rotasDoWebhookGithub } from '@domains/webhook-github/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
+import { tratarErro } from '@configs/erros'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -74,15 +75,4 @@ export function criarApp(dependencias: Dependencias) {
 
   app.use(tratarErro)
   return app
-}
-
-// Sem pilha nem detalhes na resposta. O log não leva o corpo, que pode ter senha.
-const tratarErro: ErrorRequestHandler = (erro, _req, res, next) => {
-  if (res.headersSent) {
-    next(erro)
-    return
-  }
-  const status: number = erro.status >= 400 && erro.status < 500 ? erro.status : 500
-  if (status === 500) console.error(erro.message)
-  res.status(status).json({ erro: status === 500 ? 'Erro interno' : 'Pedido inválido' })
 }

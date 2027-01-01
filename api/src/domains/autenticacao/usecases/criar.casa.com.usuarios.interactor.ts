@@ -1,5 +1,6 @@
 import type { CriarCasaComUsuariosInteractorDependencies } from '@domains/autenticacao/interfaces'
 import { criarCasaComUsuariosSchema } from '@domains/autenticacao/schemas'
+import { camposComErro } from '@shared/validacao'
 
 const PESSOAS = ['DONO', 'OUTRA'] as const
 
@@ -11,7 +12,7 @@ export class CriarCasaComUsuariosInteractor {
     const { usuarios, senhas } = this.params
     const lido = criarCasaComUsuariosSchema.safeParse(ambiente)
     if (!lido.success) {
-      const nomes = [...new Set(lido.error.issues.map((problema) => problema.path.join('.')))]
+      const nomes = camposComErro(lido.error)
       throw new Error(
         `Preencha no .env: ${nomes.join(', ')}. ` +
           'Os e-mails devem ser válidos e diferentes, e as senhas ter 10 caracteres ou mais.',

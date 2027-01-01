@@ -1,5 +1,5 @@
 import { paraDivisao } from '@shared/gasto/divisao'
-import { MAXIMO } from '@shared/limites'
+import { idDaUrl } from '@shared/id'
 import { diaNoMes } from '@shared/mes'
 import { nomeDaForma } from '@shared/opcoes'
 import { pessoaDoPapel } from '@shared/pessoa'
@@ -39,11 +39,7 @@ export interface ContaAPrever extends Omit<DadosDoLancamento, 'data' | 'mes'> {
 export class LancamentoEntity {
   static readonly MAXIMO_EM_LOTE = 2000
 
-  /** Id como chegou na URL, ou nulo se não pode existir no banco. */
-  static idDe(texto: unknown): number | null {
-    const id = Number(texto)
-    return Number.isInteger(id) && id > 0 && id <= MAXIMO ? id : null
-  }
+  static readonly idDe = idDaUrl
 
   /**
    * O id do previsto é um texto (`previsto-` e o id da conta fixa), para não se

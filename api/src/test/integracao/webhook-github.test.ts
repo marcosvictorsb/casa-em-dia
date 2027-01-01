@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { criarApp, type Dependencias } from './app'
+import { criarApp, type Dependencias } from '../../app'
 import type { Banco } from '@infra/database/banco'
 import { lerConfig } from '@configs/config'
 

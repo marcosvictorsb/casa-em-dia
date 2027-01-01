@@ -8,7 +8,7 @@ TypeScript em tudo. Telas: Vue 3, Vite, Tailwind CSS, Vue Router e Pinia. API: E
 
 ## Estrutura
 - `dominio/`: regras de cálculo, em funções puras, sem banco nem Vue
-- `api/`: servidor Express (rotas e acesso ao banco em nome do usuário logado)
+- `api/`: servidor Express em camadas (router, controller, interactor, repository), uma pasta por área em `api/src/domains/`. Padrão e guia de caso de uso em `ESTRUTURA.md`
 - `web/`: telas e componentes Vue
 - `api/prisma/`: esquema do banco e migrações
 

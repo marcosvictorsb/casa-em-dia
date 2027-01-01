@@ -1,9 +1,9 @@
 import '@configs/env'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { criarApp } from './app'
+import { criarApp } from '../../app'
 import type { Banco } from '@infra/database/banco'
-import { esvaziar, prepararBancoDeTeste } from './test/apoio/banco-de-teste'
+import { esvaziar, prepararBancoDeTeste } from '../apoio/banco-de-teste'
 import { criarCasaComUsuarios } from '@domains/autenticacao/factories'
 
 const ORIGEM = 'http://localhost:5173'

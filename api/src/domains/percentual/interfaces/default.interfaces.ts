@@ -1,7 +1,6 @@
-import type { UsuarioLogado } from '@shared/usuario'
+import type { DaCasa } from '@shared/usuario'
 
-/** A casa sempre vem do usuário do token, nunca de um id enviado pela tela. */
-export type DaCasa = Pick<UsuarioLogado, 'casaId'>
+export type { DaCasa }
 
 export interface IPercentualRepository {
   doMes(usuario: DaCasa, mes: string): Promise<number>

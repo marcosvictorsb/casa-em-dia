@@ -1,6 +1,7 @@
 import type { DadosDaContaFixa } from '@domains/contas-fixas/entity'
 import type { IContaFixaRepository } from '@domains/contas-fixas/interfaces'
 import type { Pessoa } from '@financeiro/dominio'
+import { idDoPagador } from '@infra/database/pagador'
 import { contasFixasVisiveis } from '@infra/database/visibilidade'
 import type { UsuarioLogado } from '@shared/usuario'
 import type { Prisma } from '../../../gerado/prisma/client'
@@ -34,12 +35,8 @@ export class ContaFixaRepository implements IContaFixaRepository {
     })
   }
 
-  async idDoPagador({ casaId }: UsuarioLogado, pagador: Pessoa) {
-    const { id } = await this.banco.usuario.findFirstOrThrow({
-      where: { casaId, papel: pagador === 'dono' ? 'DONO' : 'OUTRA' },
-      select: { id: true },
-    })
-    return id
+  idDoPagador(usuario: UsuarioLogado, pagador: Pessoa) {
+    return idDoPagador(this.banco, usuario, pagador)
   }
 
   async criar({ casaId }: UsuarioLogado, dados: DadosDaContaFixa) {

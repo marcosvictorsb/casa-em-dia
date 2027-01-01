@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { criarApp } from './app'
+import { criarApp } from '../../app'
 import { criarPrisma } from '@infra/database/banco'
 
 describe('GET /api/health', () => {

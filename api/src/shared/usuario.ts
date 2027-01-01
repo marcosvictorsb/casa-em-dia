@@ -8,3 +8,6 @@ export interface UsuarioLogado {
   nome: string
   email: string
 }
+
+/** A casa sempre vem do usuário do token, nunca de um id enviado pela tela. */
+export type DaCasa = Pick<UsuarioLogado, 'casaId'>

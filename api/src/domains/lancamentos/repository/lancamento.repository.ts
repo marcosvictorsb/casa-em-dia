@@ -1,6 +1,7 @@
 import type { DadosDoLancamento } from '@domains/lancamentos/entity'
 import type { ILancamentoRepository } from '@domains/lancamentos/interfaces'
 import type { Pessoa } from '@financeiro/dominio'
+import { idDoPagador } from '@infra/database/pagador'
 import { contasFixasVisiveis, filtroDoUsuario } from '@infra/database/visibilidade'
 import type { UsuarioLogado } from '@shared/usuario'
 import type { Prisma } from '../../../gerado/prisma/client'
@@ -60,12 +61,8 @@ export class LancamentoRepository implements ILancamentoRepository {
     })
   }
 
-  async idDoPagador({ casaId }: UsuarioLogado, pagador: Pessoa) {
-    const { id } = await this.banco.usuario.findFirstOrThrow({
-      where: { casaId, papel: pagador === 'dono' ? 'DONO' : 'OUTRA' },
-      select: { id: true },
-    })
-    return id
+  idDoPagador(usuario: UsuarioLogado, pagador: Pessoa) {
+    return idDoPagador(this.banco, usuario, pagador)
   }
 
   async criar({ casaId }: UsuarioLogado, dados: DadosDoLancamento) {

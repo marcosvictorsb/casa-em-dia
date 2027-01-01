@@ -1,4 +1,4 @@
-import { MAXIMO } from '@shared/limites'
+import { idDaUrl } from '@shared/id'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { UsuarioLogado } from '@shared/usuario'
 import type { Papel } from '../../../gerado/prisma/client'
@@ -20,11 +20,7 @@ export interface DadosDoPagamento {
 }
 
 export class PagamentoEntity {
-  /** Id como chegou na URL, ou nulo se não pode existir no banco. */
-  static idDe(texto: unknown): number | null {
-    const id = Number(texto)
-    return Number.isInteger(id) && id > 0 && id <= MAXIMO ? id : null
-  }
+  static readonly idDe = idDaUrl
 
   static paraResposta(pagamento: Pagamento, usuario: UsuarioLogado) {
     return {

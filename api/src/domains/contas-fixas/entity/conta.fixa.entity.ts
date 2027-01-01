@@ -1,6 +1,6 @@
 import { dividir } from '@financeiro/dominio'
 import { paraDivisao } from '@shared/gasto/divisao'
-import { MAXIMO } from '@shared/limites'
+import { idDaUrl } from '@shared/id'
 import { mesesEntre, somarMeses } from '@shared/mes'
 import { nomeDaForma } from '@shared/opcoes'
 import { pessoaDoPapel } from '@shared/pessoa'
@@ -43,11 +43,7 @@ export class ContaFixaEntity {
     return somarMeses(mesAtual, -ContaFixaEntity.MESES_PARA_TRAS)
   }
 
-  /** Id como chegou na URL, ou nulo se não pode existir no banco. */
-  static idDe(texto: unknown): number | null {
-    const id = Number(texto)
-    return Number.isInteger(id) && id > 0 && id <= MAXIMO ? id : null
-  }
+  static readonly idDe = idDaUrl
 
   /** Meses do início até `ate` que ainda não têm lançamento nem foram pulados. */
   static mesesPendentes(conta: ContaFixaComMeses, ate: string) {

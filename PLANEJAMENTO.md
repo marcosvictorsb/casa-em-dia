@@ -79,7 +79,7 @@ Cuidados: importar o mesmo arquivo duas vezes não duplica itens, e uma parcela 
 |---|---|
 | Linguagem | TypeScript |
 | Telas | Vue 3 com Vite, aplicação web |
-| API | Express |
+| API | Express, em camadas (ver `ESTRUTURA.md`) |
 | Interface | Tailwind CSS |
 | Banco | MySQL 8, com Prisma |
 | Login | JWT em cookie `httpOnly`, senhas com Argon2 |
