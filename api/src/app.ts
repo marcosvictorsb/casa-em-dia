@@ -2,13 +2,13 @@ import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
+import { rotasPrivadas } from '@domains/privados/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeContasFixas } from './rotas/contas-fixas'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeLogin } from './rotas/login'
-import { rotasPrivadas } from './rotas/privados'
 import { rotasDeResumo } from './rotas/resumo'
 import { rotasDoWebhookGithub } from './rotas/webhook-github'
 import { criarSessao } from './sessao'
@@ -65,7 +65,7 @@ export function criarApp(dependencias: Dependencias) {
   app.use('/api', rotasDeLeitura({ banco, agora, login: sessao.exigirLogin(banco) }))
   app.use('/api', rotasDeLancamentos(banco, sessao, agora))
   app.use('/api', rotasDeContasFixas(banco, sessao, agora))
-  app.use('/api', rotasPrivadas(banco, sessao))
+  app.use('/api', rotasPrivadas({ banco, agora, login: sessao.exigirLogin(banco) }))
   app.use('/api', rotasDePercentual({ banco, agora, login: sessao.exigirLogin(banco) }))
   app.use('/api', rotasDeResumo(banco, sessao, agora))
   if (pastaWeb) app.use(servirTelas(pastaWeb))
