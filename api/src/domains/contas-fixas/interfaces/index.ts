@@ -1,0 +1,6 @@
+export * from './ativar.conta.fixa.interface'
+export * from './atualizar.conta.fixa.interface'
+export * from './criar.conta.fixa.interface'
+export * from './default.interfaces'
+export * from './gerar.lancamentos.do.mes.interface'
+export * from './listar.contas.fixas.interface'

@@ -1,5 +1,9 @@
 import { PercentualEntity } from '@domains/percentual/entity'
-import type { DaCasa, IPercentualRepository } from '@domains/percentual/interfaces'
+import type {
+  DaCasa,
+  IPercentualRepository,
+  IPercentualRepositoryForaDeTransacao,
+} from '@domains/percentual/interfaces'
 import type { Banco } from '@infra/database/banco'
 import { repetirEmDeadlock } from '@infra/database/deadlock'
 import type { Prisma } from '../../../gerado/prisma/client'
@@ -45,7 +49,10 @@ export class PercentualRepository implements IPercentualRepository {
  * Exige a conexão normal: uma transação não serve, porque depois de um deadlock
  * ela já foi desfeita e só pode ser repetida inteira.
  */
-export class PercentualRepositoryForaDeTransacao extends PercentualRepository {
+export class PercentualRepositoryForaDeTransacao
+  extends PercentualRepository
+  implements IPercentualRepositoryForaDeTransacao
+{
   constructor(conexao: Banco) {
     super(conexao)
   }

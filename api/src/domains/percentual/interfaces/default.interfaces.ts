@@ -8,3 +8,9 @@ export interface IPercentualRepository {
   fixar(usuario: DaCasa, mes: string, percentualDono: number): Promise<void>
   definir(usuario: DaCasa, mes: string, percentualDono: number): Promise<void>
 }
+
+/** Só com a conexão normal, fora de transação. */
+export interface IPercentualRepositoryForaDeTransacao extends IPercentualRepository {
+  /** `fixar` que, com pedidos ao mesmo tempo, repete o que o banco desfizer. */
+  fixarComRepeticao(usuario: DaCasa, mes: string, percentualDono: number): Promise<void>
+}

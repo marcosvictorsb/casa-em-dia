@@ -1,0 +1,5 @@
+export * from './ativar.conta.fixa.factory'
+export * from './atualizar.conta.fixa.factory'
+export * from './criar.conta.fixa.factory'
+export * from './gerar.lancamentos.do.mes.factory'
+export * from './listar.contas.fixas.factory'

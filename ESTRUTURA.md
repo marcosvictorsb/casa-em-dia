@@ -119,6 +119,8 @@ Outras regras:
   (`protocols/transacao.ts`) e chama `executar(casaId, bloco)`. A casa fica
   travada e o bloco recebe os repositories ligados à transação. Quem monta é a
   factory, com `criarTransacaoDaCasa`.
+- **Transação sem travar a casa:** `ITransacao`, montada com `criarTransacao`.
+  Mesmo isolamento e repetição em deadlock; o bloco trava o que precisar.
 - **Dependências:** factories recebem `Dependencias` (banco e relógio); routers,
   `DependenciasDasRotas` (mais o `login`). Ambos em `protocols/dependencias.ts`.
 - **Controller:** o tipo é `{ interactor: Pick<XInteractor, 'execute'> }`.
