@@ -4,6 +4,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import { makeExigirLogin } from '@domains/autenticacao/factories'
 import { rotasDeAutenticacao } from '@domains/autenticacao/routers'
 import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
+import { rotasDeImportacao } from '@domains/importacao/routers'
 import { rotasDeLancamentos } from '@domains/lancamentos/routers'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
@@ -12,7 +13,6 @@ import { rotasDeResumo } from '@domains/resumo/routers'
 import { rotasDoWebhookGithub } from '@domains/webhook-github/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
-import { rotasDeImportacao } from './rotas/importacao'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -55,7 +55,7 @@ export function criarApp(dependencias: Dependencias) {
   const tokens = criarTokens(segredoJwt)
   const login = makeExigirLogin(banco, tokens)
   // Antes do limite geral: a fatura é maior que os outros pedidos
-  app.use('/api', rotasDeImportacao(banco, login))
+  app.use('/api', rotasDeImportacao({ banco, agora, login }))
   app.use(express.json({ limit: '100kb' }))
   app.use(cookieParser())
 

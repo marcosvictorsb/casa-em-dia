@@ -69,5 +69,5 @@ Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
 - [x] **14.7 Webhook do GitHub.**
 - [x] **14.8 Resumo e acerto.**
 - [x] **14.9 Lançamentos.**
-- [ ] **14.10 Importação da fatura.**
+- [x] **14.10 Importação da fatura.**
 - [ ] **14.11 Acabamento.**
