@@ -7,12 +7,12 @@ import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
 import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
 import { rotasPrivadas } from '@domains/privados/routers'
+import { rotasDoWebhookGithub } from '@domains/webhook-github/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
 import { rotasDeResumo } from './rotas/resumo'
-import { rotasDoWebhookGithub } from './rotas/webhook-github'
 import { cabecalhosDeSeguranca, servirTelas } from '@configs/web'
 
 export interface Dependencias {
@@ -49,7 +49,7 @@ export function criarApp(dependencias: Dependencias) {
   })
   // Antes da checagem de origem, que o GitHub não envia: aqui quem prova é a assinatura
   if (segredoGithub && pastaAvisos) {
-    app.use('/api', rotasDoWebhookGithub(segredoGithub, pastaAvisos))
+    app.use('/api', rotasDoWebhookGithub({ segredo: segredoGithub, pastaAvisos }))
   }
   app.use(exigirOrigem(origens))
   const tokens = criarTokens(segredoJwt)

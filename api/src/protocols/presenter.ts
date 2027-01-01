@@ -3,11 +3,13 @@ import type { CorpoDeErro, HttpResponse } from './http'
 export interface IPresenter {
   ok<T>(body: T): HttpResponse<T>
   created<T>(body: T): HttpResponse<T>
+  accepted<T>(body: T): HttpResponse<T>
   noContent(): HttpResponse<never>
   badRequest(erro: string, campos?: string[]): HttpResponse<CorpoDeErro>
   unauthorized(erro: string): HttpResponse<CorpoDeErro>
   forbidden(erro: string): HttpResponse<CorpoDeErro>
   notFound(erro: string): HttpResponse<CorpoDeErro>
+  unsupportedMediaType(erro: string): HttpResponse<CorpoDeErro>
 }
 
 export class Presenter implements IPresenter {
@@ -17,6 +19,10 @@ export class Presenter implements IPresenter {
 
   created<T>(body: T) {
     return { status: 201, body }
+  }
+
+  accepted<T>(body: T) {
+    return { status: 202, body }
   }
 
   noContent() {
@@ -37,5 +43,9 @@ export class Presenter implements IPresenter {
 
   notFound(erro: string) {
     return { status: 404, body: { erro } }
+  }
+
+  unsupportedMediaType(erro: string) {
+    return { status: 415, body: { erro } }
   }
 }

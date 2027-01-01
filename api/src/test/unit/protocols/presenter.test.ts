@@ -7,6 +7,7 @@ describe('Presenter', () => {
   it('devolve os sucessos com o status de cada um', () => {
     expect(presenter.ok({ a: 1 })).toEqual({ status: 200, body: { a: 1 } })
     expect(presenter.created({ a: 1 })).toEqual({ status: 201, body: { a: 1 } })
+    expect(presenter.accepted({ a: 1 })).toEqual({ status: 202, body: { a: 1 } })
     expect(presenter.noContent()).toStrictEqual({ status: 204 })
   })
 
@@ -24,6 +25,10 @@ describe('Presenter', () => {
     expect(presenter.notFound('Não achei')).toStrictEqual({
       status: 404,
       body: { erro: 'Não achei' },
+    })
+    expect(presenter.unsupportedMediaType('Outro')).toStrictEqual({
+      status: 415,
+      body: { erro: 'Outro' },
     })
   })
 })
