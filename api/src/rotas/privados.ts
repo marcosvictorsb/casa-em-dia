@@ -7,7 +7,8 @@ import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { lerCorpo } from '@middlewares/corpo'
 import { MAXIMO } from '@shared/limites'
-import { lerMes, mesDeReferencia } from './leitura'
+import { MENSAGEM_DO_MES, mesDeReferencia } from '@shared/mes'
+import { lerMes } from './leitura'
 
 const corpoDaRenda = z.object({ valorCentavos: z.int().min(0).max(MAXIMO) })
 
@@ -24,7 +25,7 @@ const camposDaReserva = { id: true, mes: true, descricao: true, valorCentavos: t
 function lerMesDaRota(texto: unknown, res: Response): string | null {
   const lido = mesDeReferencia.safeParse(texto)
   if (lido.success) return lido.data
-  res.status(400).json({ erro: 'Informe o mês no formato AAAA-MM' })
+  res.status(400).json({ erro: MENSAGEM_DO_MES })
   return null
 }
 

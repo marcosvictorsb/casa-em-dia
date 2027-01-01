@@ -5,8 +5,7 @@ import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { CATEGORIAS, NOMES_DAS_FORMAS } from '@shared/opcoes'
 import { pessoaDoPapel } from '@shared/pessoa'
-
-export const mesDeReferencia = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)
+import { MENSAGEM_DO_MES, mesDeReferencia } from '@shared/mes'
 
 // Só o mês é aceito. Qualquer id enviado na URL é descartado.
 const consulta = z.object({ mes: mesDeReferencia })
@@ -14,7 +13,7 @@ const consulta = z.object({ mes: mesDeReferencia })
 export function lerMes(req: Request, res: Response): string | null {
   const lido = consulta.safeParse(req.query)
   if (lido.success) return lido.data.mes
-  res.status(400).json({ erro: 'Informe o mês no formato AAAA-MM' })
+  res.status(400).json({ erro: MENSAGEM_DO_MES })
   return null
 }
 

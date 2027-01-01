@@ -18,9 +18,10 @@ import express, {
   type Response,
 } from 'express'
 import { z } from 'zod'
+import { PercentualRepository } from '@domains/percentual/repository'
 import type { Banco } from '@infra/database/banco'
 import { naCasaTravada } from '@infra/database/casa-travada'
-import { percentualDoMes } from '../percentual'
+import { mesDeReferencia } from '@shared/mes'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
@@ -30,7 +31,6 @@ import { recusar } from '@protocols/recusar'
 import { camposDoGasto } from '@shared/gasto/campos'
 import { colunasDaDivisao, paraDivisao } from '@shared/gasto/divisao'
 import { MAXIMO } from '@shared/limites'
-import { mesDeReferencia } from './leitura'
 
 const corpoDaPrevia = z.object({
   /** Mês da fatura: é o mês de referência de todos os itens */
@@ -68,9 +68,10 @@ export function rotasDeImportacao(banco: Banco, sessao: ReturnType<typeof criarS
     const importadas = await chavesImportadas(banco, usuario, [...fatura.itens.keys()])
     const historico = await historicoPorLoja(banco, usuario)
     const eu = pessoaDoPapel(usuario.papel)
+    const percentualDono = await new PercentualRepository(banco).doMes(usuario, dados.mes)
     res.json({
       mes: dados.mes,
-      percentualDono: await percentualDoMes(banco, usuario.casaId, dados.mes),
+      percentualDono,
       ignorados: fatura.ignorados,
       itens: [...fatura.itens].map(([chave, item]) => ({
         chave,
@@ -106,7 +107,7 @@ export function rotasDeImportacao(banco: Banco, sessao: ReturnType<typeof criarS
       vistas.add(chave)
     }
 
-    const percentualDono = await percentualDoMes(banco, usuario.casaId, dados.mes)
+    const percentualDono = await new PercentualRepository(banco).doMes(usuario, dados.mes)
     const soMeu: Divisao = { tipo: usuario.papel === 'DONO' ? 'soDono' : 'soOutra' }
     const escolhidos: { chave: string; item: ItemLido; divisao: Divisao }[] = []
     for (const { chave, incluir, divisao = soMeu } of dados.itens) {
@@ -129,16 +130,9 @@ export function rotasDeImportacao(banco: Banco, sessao: ReturnType<typeof criarS
       )
       const novos = escolhidos.filter(({ chave }) => !importadas.has(chave))
       if (novos.length > 0) {
-        await tx.percentual.createMany({
-          data: [
-            {
-              casaId: usuario.casaId,
-              mes: dados.mes,
-              percentualDono: await percentualDoMes(tx, usuario.casaId, dados.mes),
-            },
-          ],
-          skipDuplicates: true,
-        })
+        const percentuais = new PercentualRepository(tx)
+        const doMes = await percentuais.doMes(usuario, dados.mes)
+        await percentuais.fixar(usuario, dados.mes, doMes)
         await tx.lancamento.createMany({
           data: novos.map(({ chave, item, divisao }) => ({
             casaId: usuario.casaId,

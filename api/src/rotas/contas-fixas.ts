@@ -1,12 +1,12 @@
 import { dividir } from '@financeiro/dominio'
 import { Router, type Response } from 'express'
 import { z } from 'zod'
+import { PercentualRepository } from '@domains/percentual/repository'
 import type { Banco } from '@infra/database/banco'
 import { gerarLancamentos, reativar } from '../geracao'
 import type { ContaFixa, Papel, Prisma } from '../gerado/prisma/client'
-import { mesEmSaoPaulo, somarMeses } from '@shared/mes'
+import { mesDeReferencia, mesEmSaoPaulo, somarMeses } from '@shared/mes'
 import { nomeDaForma } from '@shared/opcoes'
-import { percentualDoMes } from '../percentual'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
@@ -16,7 +16,6 @@ import { idEditavel } from '@middlewares/id-editavel'
 import { camposDoGasto } from '@shared/gasto/campos'
 import { colunasDoGasto } from '@shared/gasto/colunas'
 import { paraDivisao } from '@shared/gasto/divisao'
-import { mesDeReferencia } from './leitura'
 
 // Campos a mais (id, casaId, ativa...) são descartados
 const corpo = z.object({
@@ -52,7 +51,8 @@ export function rotasDeContasFixas(
   /** Mês atual e o percentual dele, que valem para o cadastro. */
   async function hoje(usuario: UsuarioLogado) {
     const mes = mesEmSaoPaulo(agora())
-    return { mes, percentualDono: await percentualDoMes(banco, usuario.casaId, mes) }
+    const percentualDono = await new PercentualRepository(banco).doMes(usuario, mes)
+    return { mes, percentualDono }
   }
 
   function contaEditavel(

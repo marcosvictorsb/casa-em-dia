@@ -1,13 +1,16 @@
 import { Router, type Response } from 'express'
 import { z } from 'zod'
+import {
+  PercentualRepository,
+  PercentualRepositoryForaDeTransacao,
+} from '@domains/percentual/repository'
 import type { Banco } from '@infra/database/banco'
 import { repetirEmDeadlock } from '@infra/database/deadlock'
 import { gerarLancamentos } from '../geracao'
 import type { Lancamento, Papel, Prisma } from '../gerado/prisma/client'
 import { lancamentosDoMes } from '../lancamentos-do-mes'
-import { mesEmSaoPaulo } from '@shared/mes'
+import { mesDeReferencia, mesEmSaoPaulo } from '@shared/mes'
 import { nomeDaForma } from '@shared/opcoes'
-import { fixarPercentual, percentualDoMes } from '../percentual'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
@@ -19,7 +22,7 @@ import { camposDoGasto } from '@shared/gasto/campos'
 import { colunasDoGasto } from '@shared/gasto/colunas'
 import { paraDivisao } from '@shared/gasto/divisao'
 import { MAXIMO } from '@shared/limites'
-import { lerMes, mesDeReferencia } from './leitura'
+import { lerMes } from './leitura'
 
 // Campos a mais (id, casaId, pagoPorId, contaFixaId...) são descartados
 const corpo = z.object({
@@ -72,7 +75,7 @@ export function rotasDeLancamentos(
     const mesAtual = mesEmSaoPaulo(agora())
     // Consultar um mês futuro não grava nada
     if (mes <= mesAtual) await gerarLancamentos(banco, usuario.casaId, mesAtual)
-    const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
+    const percentualDono = await new PercentualRepository(banco).doMes(usuario, mes)
     const lancamentos = await lancamentosDoMes(banco, usuario, mes, percentualDono, mesAtual)
     res.json({
       mes,
@@ -198,11 +201,12 @@ async function prepararDados(
   const mes = dados.mes ?? dados.data.slice(0, 7)
   if (!mesDeReferencia.safeParse(mes).success) return recusar(res, 'Confira os dados', ['mes'])
 
-  const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
+  const percentuais = new PercentualRepositoryForaDeTransacao(banco)
+  const percentualDono = await percentuais.doMes(usuario, mes)
   const colunas = await colunasDoGasto(banco, usuario, dados, percentualDono, res)
   if (!colunas) return null
   // Só depois de tudo validado
-  await fixarPercentual(banco, usuario.casaId, mes, percentualDono)
+  await percentuais.fixarComRepeticao(usuario, mes, percentualDono)
   return { ...colunas, data: new Date(dados.data), mes }
 }
 

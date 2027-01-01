@@ -5,13 +5,13 @@ import { acertoDoMes } from '../acerto-do-mes'
 import type { Banco } from '@infra/database/banco'
 import { naCasaTravada } from '@infra/database/casa-travada'
 import { gerarLancamentos } from '../geracao'
-import { mesEmSaoPaulo } from '@shared/mes'
+import { mesDeReferencia, mesEmSaoPaulo } from '@shared/mes'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { lerCorpo } from '@middlewares/corpo'
 import { MAXIMO } from '@shared/limites'
-import { lerMes, mesDeReferencia } from './leitura'
+import { lerMes } from './leitura'
 
 // Quem passou e quem recebeu saem do acerto, nunca do corpo
 const corpoDoPagamento = z.object({

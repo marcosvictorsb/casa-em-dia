@@ -1,8 +1,8 @@
+import { PercentualRepositoryForaDeTransacao } from '@domains/percentual/repository'
 import type { Banco } from '@infra/database/banco'
 import { repetirEmDeadlock } from '@infra/database/deadlock'
 import type { Prisma } from './gerado/prisma/client'
 import { diaNoMes, mesesEntre, somarMeses } from '@shared/mes'
-import { fixarPercentual, percentualDoMes } from './percentual'
 
 const comMeses = { meses: { select: { mes: true } } } satisfies Prisma.ContaFixaInclude
 
@@ -46,12 +46,14 @@ export async function gerarLancamentos(
     orderBy: { id: 'asc' },
   })
 
+  const percentuais = new PercentualRepositoryForaDeTransacao(banco)
   for (const { id, ...conta } of contas) {
     const meses = pendentes({ id, ...conta }, mesAtual)
     if (meses.length === 0) continue
     // Fora da transação, para contas diferentes não disputarem a mesma linha
     for (const mes of meses) {
-      await fixarPercentual(banco, casaId, mes, await percentualDoMes(banco, casaId, mes))
+      const percentualDono = await percentuais.doMes({ casaId }, mes)
+      await percentuais.fixarComRepeticao({ casaId }, mes, percentualDono)
     }
 
     await naTransacao(banco, async (tx) => {

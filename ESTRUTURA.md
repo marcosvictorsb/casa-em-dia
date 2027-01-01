@@ -1,7 +1,7 @@
 # Nova estrutura da API (tarefa 14)
 
-Planejamento para reorganizar a `api/` no padrão do `track-okr-api`.
-Nada foi alterado no código ainda.
+Padrão para reorganizar a `api/` no modelo do `track-okr-api`. O exemplo no
+código é `api/src/domains/percentual/`.
 
 ## Objetivo
 
@@ -27,10 +27,10 @@ api/src/
   app.ts  servidor.ts  criar-usuarios.ts
   configs/          ambiente, rotas, segurança, tratamento de erros
   middlewares/      login, origem, validação do corpo
-  protocols/        presenter e tipos HTTP
+  protocols/        presenter, tipos HTTP, transação e dependências
   adapters/services/  senha (Argon2), token (JWT), log
   infra/database/   conexão do Prisma, trava da casa, repetição em deadlock
-  shared/           mês, pessoa, opções
+  shared/           mês, pessoa, usuário, opções, gasto, validação
   domains/
     autenticacao/
     percentual/
@@ -51,7 +51,7 @@ routers/       endereços e middlewares
 controllers/   lê o pedido, chama o interactor, devolve a resposta
 usecases/      interactors: a regra do caso de uso
 repository/    consultas com Prisma
-entity/        objetos do domínio
+entity/        tipos, constantes e regras do assunto
 schemas/       validação com Zod
 interfaces/    contratos entre as camadas
 factories/     monta as peças
@@ -82,7 +82,7 @@ camada, assunto em português.
 | Entity | `lancamento.entity.ts` | `LancamentoEntity` |
 | Schema | `schemas/criar.lancamento.ts` | `criarLancamentoSchema` |
 | Interface do caso | `criar.lancamento.interface.ts` | `InputCriarLancamento`, `CriarLancamentoInteractorDependencies` |
-| Interface comum | `default.interfaces.ts` | `ILancamentoRepository` |
+| Interface comum | `default.interfaces.ts` | `ILancamentoRepository`, `DaCasa` |
 | Factory | `criar.lancamento.factory.ts` | `makeCriarLancamentoController(deps)` |
 
 Outras regras:
@@ -101,10 +101,27 @@ Outras regras:
 | Camada | Faz | Não faz |
 |---|---|---|
 | Router | endereço, método e middlewares | regra ou consulta |
-| Controller | monta a entrada (corpo, parâmetros, usuário do token) e envia a resposta | decidir o resultado |
-| Interactor | regra do caso de uso; recebe repositories (por interface), log e relógio; usa os cálculos de `dominio/` | conhecer Express ou Prisma |
-| Repository | consultas Prisma e conversão para entity | decidir o status HTTP |
+| Controller | repassa o usuário do token e os dados crus do pedido, e envia a resposta | validar ou decidir o resultado |
+| Interactor | permissão, validação da entrada, regra e transação; recebe repositories (por interface), relógio e, se usar, log; usa os cálculos de `dominio/` | conhecer Express ou Prisma |
+| Repository | consultas Prisma; devolve entity ou valor simples | decidir o status HTTP |
 | Presenter | formato das respostas | regra |
+
+## Contratos
+
+- **Entrada:** corpo, parâmetros e consulta chegam ao interactor como `unknown`.
+  Ele confere a permissão e depois valida com o schema (campos recusados:
+  `camposComErro`), na ordem em que os erros devem aparecer.
+- **Repository:** recebe `Prisma.TransactionClient`, que serve para a conexão
+  normal e para a transação. O que não pode rodar dentro de transação (repetir em
+  deadlock) fica em uma classe que exige `Banco`, como
+  `PercentualRepositoryForaDeTransacao`.
+- **Transação:** o interactor recebe `ITransacaoDaCasa<{ ... }>`
+  (`protocols/transacao.ts`) e chama `executar(casaId, bloco)`. A casa fica
+  travada e o bloco recebe os repositories ligados à transação. Quem monta é a
+  factory, com `criarTransacaoDaCasa`.
+- **Dependências:** factories recebem `Dependencias` (banco e relógio); routers,
+  `DependenciasDasRotas` (mais o `login`). Ambos em `protocols/dependencias.ts`.
+- **Controller:** o tipo é `{ interactor: Pick<XInteractor, 'execute'> }`.
 
 ## Arquivos de um domínio completo
 
@@ -154,7 +171,7 @@ Cada um vira um conjunto de arquivos como o de cima.
 
 ```ts
 // routers/index.ts
-router.delete('/lancamentos/:id', login, (req, res) => excluir.excluir(req, res))
+rotas.delete('/lancamentos/:id', login, (req, res) => excluir.excluir(req, res))
 
 // controllers/excluir.lancamento.controller.ts
 export class ExcluirLancamentoController {
@@ -162,38 +179,46 @@ export class ExcluirLancamentoController {
 
   async excluir(req: Request, res: Response) {
     const resposta = await this.params.interactor.execute({
-      id: req.params.id,
       usuario: res.locals.usuario, // vem do token, nunca da tela
+      id: req.params.id,
     })
-    return res.status(resposta.status).json(resposta.body)
+    res.status(resposta.status).json(resposta.body)
   }
 }
 
 // interfaces/excluir.lancamento.interface.ts
+export interface InputExcluirLancamento {
+  usuario: UsuarioLogado
+  id: unknown
+}
 export type ExcluirLancamentoInteractorDependencies = {
   lancamentos: ILancamentoRepository // a interface, não a classe do Prisma
   presenter: IPresenter
+}
+export type ExcluirLancamentoControllerDependencies = {
+  interactor: Pick<ExcluirLancamentoInteractor, 'execute'>
 }
 
 // usecases/excluir.lancamento.interactor.ts
 export class ExcluirLancamentoInteractor {
   constructor(private params: ExcluirLancamentoInteractorDependencies) {}
 
-  async execute({ id, usuario }: InputExcluirLancamento): Promise<HttpResponse> {
+  async execute({ usuario, id }: InputExcluirLancamento): Promise<HttpResponse> {
     const { lancamentos, presenter } = this.params
-    const lancamento = await lancamentos.buscarVisivel(usuario, id)
+    const lido = idSchema.safeParse(id)
+    const lancamento = lido.success ? await lancamentos.buscarVisivel(usuario, lido.data) : null
     if (!lancamento) return presenter.notFound('Lançamento não encontrado')
     if (lancamento.pagoPorId !== usuario.id) {
       return presenter.forbidden('Somente quem pagou pode editar ou excluir')
     }
-    const excluiu = await lancamentos.excluirDoPagador(usuario, id)
+    const excluiu = await lancamentos.excluirDoPagador(usuario, lancamento.id)
     return excluiu ? presenter.noContent() : presenter.notFound('Lançamento não encontrado')
   }
 }
 
 // repository/lancamento.repository.ts
 export class LancamentoRepository implements ILancamentoRepository {
-  constructor(private banco: Banco) {}
+  constructor(private banco: Prisma.TransactionClient) {}
 
   // O usuário é o primeiro parâmetro, obrigatório, em toda consulta
   async excluirDoPagador(usuario: UsuarioLogado, id: number) {
@@ -206,16 +231,15 @@ export class LancamentoRepository implements ILancamentoRepository {
 
 // factories/excluir.lancamento.factory.ts
 export function makeExcluirLancamentoController({ banco }: Dependencias) {
-  const lancamentoRepository = new LancamentoRepository(banco)
   const interactor = new ExcluirLancamentoInteractor({
-    lancamentos: lancamentoRepository,
+    lancamentos: new LancamentoRepository(banco),
     presenter: new Presenter(),
   })
   return new ExcluirLancamentoController({ interactor })
 }
 ```
 
-O trecho é um modelo: a validação do id e o tratamento de erro entram na
+O trecho é um modelo: o schema do id e os demais métodos entram na
 implementação.
 
 O `Presenter` devolve os erros no formato que as telas já esperam
@@ -225,12 +249,17 @@ O `Presenter` devolve os erros no formato que as telas já esperam
 
 ```text
 api/src/test/
-  apoio/             banco de teste e ajudantes
-  integracao/        os testes de hoje, chamando a API por HTTP
-  unit/lancamentos/
-    usecases/excluir.lancamento.interactor.test.ts
-    mocks/lancamento.repository.mock.ts
+  apoio/             banco de teste, usuários de teste e ajudantes
+  contrato/          status e corpo de cada endereço, por HTTP
+  integracao/        transação e repositories, com o banco de teste
+  unit/percentual/
+    usecases/definir.percentual.interactor.test.ts
+    mocks/percentual.repository.mock.ts
 ```
+
+Cada interactor tem teste unitário com repository falso. Cada repository tem
+teste de integração com duas casas ou dois usuários. Os testes antigos ainda
+soltos em `api/src/` continuam valendo.
 
 ## Diferenças em relação ao track-okr-api
 

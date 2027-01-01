@@ -5,8 +5,9 @@ o que fazer, em ordem.
 
 ## Ponto de partida
 
-- 568 testes passando.
-- Cobertura de linhas: `api/` 96,4%, `dominio/` 100%, `web/` 92,0%.
+- 568 testes antes da 14.0; 811 depois da 14.0 e da 14.1, que é a referência
+  para as tarefas seguintes.
+- Cobertura de linhas antes da 14.0: `api/` 96,4%, `dominio/` 100%, `web/` 92,0%.
 
 ## Como cada tarefa é executada
 

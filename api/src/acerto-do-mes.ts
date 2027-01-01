@@ -5,9 +5,9 @@ import {
   type Divisao,
   type Pessoa,
 } from '@financeiro/dominio'
+import { PercentualRepository } from '@domains/percentual/repository'
 import type { Prisma } from './gerado/prisma/client'
 import { lancamentosDoMes } from './lancamentos-do-mes'
-import { percentualDoMes } from './percentual'
 import { pessoaDoPapel } from '@shared/pessoa'
 import { paraDivisao } from '@shared/gasto/divisao'
 import type { UsuarioLogado } from '@shared/usuario'
@@ -25,7 +25,7 @@ export async function acertoDoMes(
   mesAtual: string,
 ) {
   const previsao = mes > mesAtual
-  const percentualDono = await percentualDoMes(banco, usuario.casaId, mes)
+  const percentualDono = await new PercentualRepository(banco).doMes(usuario, mes)
   const lancamentos = await lancamentosDoMes(banco, usuario, mes, percentualDono, mesAtual)
   const gastos = lancamentos.map((lancamento) => ({
     id: lancamento.id,

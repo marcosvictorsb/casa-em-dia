@@ -1,3 +1,8 @@
+import { z } from 'zod'
+
+export const mesDeReferencia = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)
+export const MENSAGEM_DO_MES = 'Informe o mês no formato AAAA-MM'
+
 /** Mês de referência (AAAA-MM) do instante, no horário de São Paulo. */
 export function mesEmSaoPaulo(instante: Date): string {
   const partes = new Intl.DateTimeFormat('en-US', {
