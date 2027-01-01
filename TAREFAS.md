@@ -18,7 +18,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
   Pronto quando: o app abre no navegador e os testes rodam.
 - [x] **2. Cálculos** (`calculos`): divisão, acerto e sobra.
-  Pronto quando: o exemplo do `PLANEJAMENTO.md` dá acerto de R$ 285,00 e sobra de R$ 1.535,00.
+  Pronto quando: o exemplo do `docs/PLANEJAMENTO.md` dá acerto de R$ 285,00 e sobra de R$ 1.535,00.
 - [x] **3. Banco e login** (`banco`): MySQL, Prisma, migrações, login com JWT e criação dos dois usuários.
   Pronto quando: um teste mostra que um usuário não lê salário nem gasto pessoal do outro.
 - [x] **4. Lançamentos** (`frontend`): lista, filtros, criar, editar e excluir.
@@ -45,20 +45,20 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Fase pronta quando: a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 da outra pessoa.
 
 ## Fase 3: Acompanhamento
-Detalhes em `TAREFA_10.md`.
+Detalhes em `docs/TAREFA_10.md`.
 - [ ] **10.1 Avisos de vencimento**, com "Marcar como paga".
 - [ ] **10.2 Limite por categoria**, sobre a minha parte.
 - [ ] **10.3 Gráficos**, na tela Acompanhamento.
 
 ## Ajustes e publicação
 - [ ] **11. Sobra prevista com o último salário informado**, com aviso na tela.
-- [ ] **12. Publicar o app.** Falta decidir: computador com Tailscale ou VPS (ver `HOSPEDAGEM.md`).
+- [ ] **12. Publicar o app.** Ver `docs/PUBLICACAO.md`.
 - [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
-- [~] **13. Layout responsivo** (`frontend`): uso no telefone, ver `RESPONSIVO.md`. Falta o teste no aparelho.
+- [~] **13. Layout responsivo** (`frontend`): uso no telefone. Falta o teste no aparelho.
 
 ## Estrutura da API
-Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
+Padrão em `docs/ESTRUTURA.md`.
 - [x] **14.0 Testes de contrato.**
 - [x] **14.1 Base.**
 - [x] **14.2 Percentual (modelo)**, com aprovação do padrão.

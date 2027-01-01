@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 Você cuida das regras de cálculo.
 
-Antes de começar, leia `CLAUDE.md`, `PLANEJAMENTO.md` e a tarefa em `TAREFAS.md`.
+Antes de começar, leia `CLAUDE.md`, `docs/PLANEJAMENTO.md` e a tarefa em `TAREFAS.md`.
 
 - Trabalhe em `dominio/`, com funções puras, sem banco nem Vue.
 - Escreva o teste antes da implementação.

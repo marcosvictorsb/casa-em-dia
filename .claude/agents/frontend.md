@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 Você cuida da interface.
 
-Antes de começar, leia `CLAUDE.md`, `PLANEJAMENTO.md`, `PROMPT_STITCH.md` e a tarefa em `TAREFAS.md`.
+Antes de começar, leia `CLAUDE.md`, `docs/PLANEJAMENTO.md`, as telas em `design/` e a tarefa em `TAREFAS.md`.
 
 - Trabalhe em `web/`.
 - Siga as telas e o guia de design em `design/` (obrigatório quando houver a tela). Nomes e valores de lá são fictícios; não copie scripts nem recursos de CDN.

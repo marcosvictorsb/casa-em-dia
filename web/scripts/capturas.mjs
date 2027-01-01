@@ -111,7 +111,7 @@ const respostas = {
   },
 }
 
-// Exemplo do PLANEJAMENTO.md (acerto de R$ 285,00), mais gastos pessoais fictícios de cada um
+// Exemplo do docs/PLANEJAMENTO.md (acerto de R$ 285,00), mais gastos pessoais fictícios de cada um
 const fixa = { contaFixa: true }
 const gastosDoExemplo = [
   gasto('05', 'Aluguel', 'Moradia', 'pix', 100000, 'proporcional', fixa),

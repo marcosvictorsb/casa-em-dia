@@ -1,5 +1,5 @@
 # Produção, separada do desenvolvimento: projeto e volume próprios.
-# Sempre com --env-file .env.producao (veja PUBLICACAO.md).
+# Sempre com --env-file .env.producao (veja docs/PUBLICACAO.md).
 name: casa-em-dia-producao
 
 x-banco: &banco
@@ -57,7 +57,7 @@ services:
       # Dentro do container. Fora dele, só 127.0.0.1 (abaixo).
       API_HOST: 0.0.0.0
       API_PORT: 3333
-    # Única pasta gravável. No servidor, pertence ao uid 1000 (veja PUBLICACAO.md).
+    # Única pasta gravável. No servidor, pertence ao uid 1000 (veja docs/PUBLICACAO.md).
     volumes:
       - ./avisos:/avisos
     ports:

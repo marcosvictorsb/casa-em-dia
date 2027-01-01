@@ -3,7 +3,7 @@ RAIZ=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 ARQUIVO_ENV=${ARQUIVO_ENV:-$RAIZ/.env.producao}
 
 if [[ ! -f $ARQUIVO_ENV ]]; then
-  echo "Não encontrei $ARQUIVO_ENV (veja PUBLICACAO.md)." >&2
+  echo "Não encontrei $ARQUIVO_ENV (veja docs/PUBLICACAO.md)." >&2
   exit 1
 fi
 

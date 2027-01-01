@@ -1,4 +1,4 @@
-// Exemplo fictício do PLANEJAMENTO.md: Alex passa R$ 285,00 para Rafa
+// Exemplo fictício do docs/PLANEJAMENTO.md: Alex passa R$ 285,00 para Rafa
 import type { ItemDoAcerto, Lancamento, ResumoDoMes } from '../lancamentos/tipos'
 import { json, usuario } from './montar'
 

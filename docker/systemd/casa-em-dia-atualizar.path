@@ -1,4 +1,4 @@
-# Vigia o aviso de push deixado pela API (veja PUBLICACAO.md)
+# Vigia o aviso de push deixado pela API (veja docs/PUBLICACAO.md)
 [Unit]
 Description=Casa em Dia: aviso de push no GitHub
 

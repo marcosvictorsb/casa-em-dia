@@ -1,6 +1,6 @@
 import type { Gasto } from './acerto'
 
-// Dados fictícios do exemplo do PLANEJAMENTO.md. Rafa é o dono da casa e Alex a outra pessoa.
+// Dados fictícios do exemplo do docs/PLANEJAMENTO.md. Rafa é o dono da casa e Alex a outra pessoa.
 export const RAFA_70 = 7000
 
 export const contasDaCasa: Gasto[] = [

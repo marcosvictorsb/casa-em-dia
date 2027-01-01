@@ -1,4 +1,4 @@
-# Produção. Use pelo docker-compose.producao.yml (veja PUBLICACAO.md).
+# Produção. Use pelo docker-compose.producao.yml (veja docs/PUBLICACAO.md).
 FROM node:22.22.0-bookworm-slim AS base
 # O Prisma precisa do OpenSSL para escolher o motor de migração
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \

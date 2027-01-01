@@ -1,14 +1,14 @@
 # Controle financeiro a dois
 
 App web para duas pessoas dividirem as contas e controlarem o cartão.
-O que construir: `PLANEJAMENTO.md`. Ordem e status: `TAREFAS.md`.
+O que construir: `docs/PLANEJAMENTO.md`. Ordem e status: `TAREFAS.md`.
 
 ## Tecnologia
 TypeScript em tudo. Telas: Vue 3, Vite, Tailwind CSS, Vue Router e Pinia. API: Express. Banco: MySQL 8 com Prisma. Login: JWT próprio. Zod, Papa Parse, Vitest. Node 22 (`.nvmrc`), npm workspaces.
 
 ## Estrutura
 - `dominio/`: regras de cálculo, em funções puras, sem banco nem Vue
-- `api/`: servidor Express em camadas (router, controller, interactor, repository), uma pasta por área em `api/src/domains/`. Padrão e guia de caso de uso em `ESTRUTURA.md`
+- `api/`: servidor Express em camadas (router, controller, interactor, repository), uma pasta por área em `api/src/domains/`. Padrão e guia de caso de uso em `docs/ESTRUTURA.md`
 - `web/`: telas e componentes Vue
 - `api/prisma/`: esquema do banco e migrações
 
