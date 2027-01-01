@@ -11,7 +11,7 @@ import type { criarSessao } from '../sessao'
 import type { UsuarioLogado } from '@shared/usuario'
 import { lerCorpo } from '@middlewares/corpo'
 import { MAXIMO } from '@shared/limites'
-import { lerMes } from './leitura'
+import { lerMes } from '@middlewares/ler-mes'
 
 // Quem passou e quem recebeu saem do acerto, nunca do corpo
 const corpoDoPagamento = z.object({

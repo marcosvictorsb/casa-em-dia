@@ -22,7 +22,7 @@ import { camposDoGasto } from '@shared/gasto/campos'
 import { colunasDoGasto } from '@shared/gasto/colunas'
 import { paraDivisao } from '@shared/gasto/divisao'
 import { MAXIMO } from '@shared/limites'
-import { lerMes } from './leitura'
+import { lerMes } from '@middlewares/ler-mes'
 
 // Campos a mais (id, casaId, pagoPorId, contaFixaId...) são descartados
 const corpo = z.object({

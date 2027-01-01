@@ -1,12 +1,12 @@
 import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
+import { rotasDeLeitura } from '@domains/leitura/routers'
 import { rotasDePercentual } from '@domains/percentual/routers'
 import type { Banco } from '@infra/database/banco'
 import { exigirOrigem } from '@middlewares/origem'
 import { rotasDeContasFixas } from './rotas/contas-fixas'
 import { rotasDeImportacao } from './rotas/importacao'
 import { rotasDeLancamentos } from './rotas/lancamentos'
-import { rotasDeLeitura } from './rotas/leitura'
 import { rotasDeLogin } from './rotas/login'
 import { rotasPrivadas } from './rotas/privados'
 import { rotasDeResumo } from './rotas/resumo'
@@ -62,7 +62,7 @@ export function criarApp(dependencias: Dependencias) {
   })
 
   app.use('/api', rotasDeLogin(banco, sessao, producao))
-  app.use('/api', rotasDeLeitura(banco, sessao))
+  app.use('/api', rotasDeLeitura({ banco, agora, login: sessao.exigirLogin(banco) }))
   app.use('/api', rotasDeLancamentos(banco, sessao, agora))
   app.use('/api', rotasDeContasFixas(banco, sessao, agora))
   app.use('/api', rotasPrivadas(banco, sessao))

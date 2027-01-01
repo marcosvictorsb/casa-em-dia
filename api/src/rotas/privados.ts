@@ -8,7 +8,7 @@ import type { UsuarioLogado } from '@shared/usuario'
 import { lerCorpo } from '@middlewares/corpo'
 import { MAXIMO } from '@shared/limites'
 import { MENSAGEM_DO_MES, mesDeReferencia } from '@shared/mes'
-import { lerMes } from './leitura'
+import { lerMes } from '@middlewares/ler-mes'
 
 const corpoDaRenda = z.object({ valorCentavos: z.int().min(0).max(MAXIMO) })
 

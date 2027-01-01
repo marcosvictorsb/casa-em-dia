@@ -62,7 +62,7 @@ Padrão em `ESTRUTURA.md`, detalhes em `TAREFA_14.md`.
 - [x] **14.0 Testes de contrato.**
 - [x] **14.1 Base.**
 - [x] **14.2 Percentual (modelo)**, com aprovação do padrão.
-- [ ] **14.3 Leitura.**
+- [x] **14.3 Leitura.**
 - [ ] **14.4 Privados.**
 - [ ] **14.5 Contas fixas.**
 - [ ] **14.6 Autenticação.**
