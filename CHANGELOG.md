@@ -2,6 +2,12 @@
 
 Escrito pelo `npm run publicar`, a partir das mensagens dos commits.
 
+## 1.1.0 (01/01/2027)
+
+### Novidades
+
+- tornar um lançamento conta fixa
+
 ## 1.0.0 (01/01/2027)
 
 Primeira versão numerada: contas da casa e percentual por mês, contas fixas,
