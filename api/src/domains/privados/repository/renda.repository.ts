@@ -15,6 +15,14 @@ export class RendaRepository implements IRendaRepository {
     })
   }
 
+  async ultimaAte({ id: usuarioId }: UsuarioLogado, mes: string) {
+    return this.banco.renda.findFirst({
+      where: { usuarioId, mes: { lte: mes } },
+      orderBy: { mes: 'desc' },
+      select: campos,
+    })
+  }
+
   async salvar({ id: usuarioId }: UsuarioLogado, mes: string, valorCentavos: number) {
     return this.banco.renda.upsert({
       where: { usuarioId_mes: { usuarioId, mes } },

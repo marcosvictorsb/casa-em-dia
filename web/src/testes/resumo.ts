@@ -58,6 +58,7 @@ export function resumo(extra: Partial<ResumoDoMes> = {}): ResumoDoMes {
     percentualDono: 7000,
     minhaParte: 136500,
     salario: 400000,
+    salarioDeMes: null,
     reservas: [{ id: 1, mes: '2026-12', descricao: 'Viagem', valorCentavos: 30000 }],
     totalReservas: 30000,
     sobra: 233500,

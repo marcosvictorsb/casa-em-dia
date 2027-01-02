@@ -125,6 +125,8 @@ export interface ResumoDoMes {
   minhaParte: number
   /** Salário, reservas e sobra são só de quem está logado. */
   salario: number | null
+  /** Mês do salário usado, quando o do mês consultado não foi informado. */
+  salarioDeMes: string | null
   reservas: Reserva[]
   totalReservas: number
   sobra: number | null

@@ -42,6 +42,13 @@ describe('PaginaResumo', () => {
     expect(tela.find('.sobra').exists()).toBe(false)
   })
 
+  it('avisa quando a sobra usa o salário de outro mês', async () => {
+    simularApi(base(rafa, resumo({ salarioDeMes: '2026-10' })))
+    const { tela } = await abrir('/')
+    expect(limpo(tela.get('.salario-repetido').text())).toContain('salário de Outubro de 2026')
+    expect(tela.find('.sobra').exists()).toBe(true)
+  })
+
   it('mostra carregando, erro e tenta de novo', async () => {
     let falhar = true
     simularApi({
@@ -92,9 +99,6 @@ describe('PaginaResumo', () => {
     expect(acerto).not.toContain('Aguardando pagamento')
     expect(tela.get('.minha-parte h2').text()).toContain('prevista')
     expect(tela.get('.ultimos tbody .selo-previsto').text()).toBe('Previsto')
-    expect(limpo(tela.get('.sem-salario').text())).toContain(
-      'Cadastre o salário de Janeiro de 2027 para ver a sobra prevista',
-    )
-    expect(tela.get('.sem-salario').text()).toContain('o de outro mês não é repetido')
+    expect(limpo(tela.get('.sem-salario').text())).toContain('Ele vale para Janeiro de 2027')
   })
 })

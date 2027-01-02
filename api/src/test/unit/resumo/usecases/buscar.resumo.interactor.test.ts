@@ -70,6 +70,16 @@ describe('buscar resumo', () => {
     expect((await buscar(dono, '2026-11')).body).toMatchObject({ salario: null, sobra: null })
   })
 
+  it('do mês atual em diante, usa o último salário informado de cada um', async () => {
+    expect((await buscar(dono)).body).toMatchObject({ salario: 5000, salarioDeMes: null })
+    expect((await buscar(dono, '2027-01')).body).toMatchObject({
+      salario: 5000,
+      salarioDeMes: '2026-12',
+      sobra: expect.any(Number),
+    })
+    expect((await buscar(outra, '2027-01')).body).toMatchObject({ salario: 2000 })
+  })
+
   it('no mês futuro é previsão e não gera lançamentos', async () => {
     expect((await buscar(dono, '2027-01')).body).toMatchObject({
       previsao: true,

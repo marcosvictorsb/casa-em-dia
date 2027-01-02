@@ -169,6 +169,7 @@ describe.each([
             percentualDono: percentual,
             minhaParte: parte(valor),
             salario: null,
+            salarioDeMes: null,
             reservas: [],
             totalReservas: 0,
             sobra: null,

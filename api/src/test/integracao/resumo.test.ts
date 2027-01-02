@@ -169,6 +169,12 @@ describe.each([
     expect((await como(ela, 'delete', `/api/rendas/${MES}`)).status).toBe(404)
     const dela = await resumo(ela)
     expect(dela).toMatchObject({ salario: null, sobra: null, reservas: [], totalReservas: 0 })
+    // O último salário informado também é só de quem informou
+    const depois = '2099-01'
+    const meu = await como(eu, 'get', `/api/resumo?mes=${depois}`)
+    expect(meu.body).toMatchObject({ salario: 450000, salarioDeMes: MES })
+    const outro = await como(ela, 'get', `/api/resumo?mes=${depois}`)
+    expect(outro.body).toMatchObject({ salario: null, salarioDeMes: null, sobra: null })
 
     expect((await como(eu, 'put', `/api/reservas/${criada.id}`).send(corpo)).body).toEqual({
       id: criada.id,

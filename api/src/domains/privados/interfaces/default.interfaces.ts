@@ -5,6 +5,8 @@ import type { UsuarioLogado } from '@shared/usuario'
 
 export interface IRendaRepository {
   doMes(usuario: UsuarioLogado, mes: string): Promise<RendaEntity[]>
+  /** O salário informado mais recente até o mês, ou nulo. */
+  ultimaAte(usuario: UsuarioLogado, mes: string): Promise<RendaEntity | null>
   /** Cria ou substitui o salário do mês. */
   salvar(usuario: UsuarioLogado, mes: string, valorCentavos: number): Promise<RendaEntity>
   /** Falso se a pessoa não tem salário no mês. */

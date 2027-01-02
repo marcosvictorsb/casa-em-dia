@@ -31,7 +31,11 @@ export class BuscarResumoInteractor {
     )
     const pessoa = pessoaDoPapel(usuario.papel)
     // Daqui para baixo, só dados do próprio usuário
-    const [renda] = await rendas.doMes(usuario, escolhido)
+    // Do mês atual em diante, sem salário no mês vale o último informado
+    const renda =
+      escolhido < mesAtual
+        ? (await rendas.doMes(usuario, escolhido))[0]
+        : await rendas.ultimaAte(usuario, escolhido)
     const minhasReservas = await reservas.doMes(usuario, escolhido)
     const salario = renda?.valorCentavos ?? null
     const valoresReservados = minhasReservas.map((reserva) => reserva.valorCentavos)
@@ -45,6 +49,8 @@ export class BuscarResumoInteractor {
         0,
       ),
       salario,
+      /** Mês do salário usado, quando não é o do próprio resumo. */
+      salarioDeMes: renda && renda.mes !== escolhido ? renda.mes : null,
       reservas: minhasReservas,
       totalReservas: valoresReservados.reduce((soma, valor) => soma + valor, 0),
       sobra:

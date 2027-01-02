@@ -16,6 +16,7 @@ import SeloPrivado from '../componentes/SeloPrivado.vue'
 import SituacaoDoAcerto from '../componentes/SituacaoDoAcerto.vue'
 import { useDadosDoMes } from '../lancamentos/dados-do-mes'
 import {
+  hoje,
   dataCurta,
   ehPrivado,
   explicacaoDoSaldo,
@@ -129,23 +130,25 @@ const cartao = 'rounded-2xl border border-borda bg-white p-4 md:p-6'
         </div>
 
         <div v-if="dados.salario === null" class="sem-salario pt-4">
-          <p class="font-semibold">
-            {{
-              dados.previsao
-                ? `Cadastre o salário de ${nomeDoMes(dados.mes)} para ver a sobra prevista`
-                : 'Cadastre seu salário para ver a sobra'
-            }}
-          </p>
+          <p class="font-semibold">Cadastre seu salário para ver a sobra</p>
           <p class="mt-1 mb-3 text-sm text-texto-suave">
-            <template v-if="dados.previsao">
-              A sobra precisa do salário daquele mês: o de outro mês não é repetido. Só você vê o
-              valor.
-            </template>
-            <template v-else>Só você vê o valor. Ele vale para {{ nomeDoMes(dados.mes) }}.</template>
+            Só você vê o valor. Ele vale para {{ nomeDoMes(dados.mes)
+            }}<template v-if="dados.mes >= hoje().slice(0, 7)">
+              e, enquanto não houver outro, para os meses seguintes</template
+            >.
           </p>
           <RouterLink to="/configuracoes" :class="botaoSecundario">Cadastrar salário</RouterLink>
         </div>
-        <dl v-else class="grid grid-cols-1 gap-4 pt-4 tabular-nums md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+        <p
+          v-if="dados.salario !== null && dados.salarioDeMes"
+          class="salario-repetido mt-4 rounded-xl bg-aviso-suave px-4 py-3 text-sm text-aviso-texto"
+        >
+          Usando o salário de {{ nomeDoMes(dados.salarioDeMes) }}, o último que você informou.
+          <RouterLink to="/configuracoes" class="font-semibold underline">
+            Informar o de {{ nomeDoMes(dados.mes) }}
+          </RouterLink>
+        </p>
+        <dl v-if="dados.salario !== null" class="grid grid-cols-1 gap-4 pt-4 tabular-nums md:grid-cols-2 md:gap-6 lg:grid-cols-4">
           <div>
             <dt class="text-[13px] text-texto-suave">Meu salário</dt>
             <dd class="font-titulo text-xl font-semibold">{{ formatarCentavos(dados.salario) }}</dd>

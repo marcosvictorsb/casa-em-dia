@@ -24,6 +24,19 @@ export class RendaRepositoryMock implements IRendaRepository {
     return renda ? [semDono<RendaEntity>(renda)] : []
   }
 
+  async ultimaAte(usuario: UsuarioLogado, mes: string) {
+    const meses = Array.from({ length: 24 }, (_, i) => {
+      const data = new Date(`${mes}-01T00:00:00Z`)
+      data.setUTCMonth(data.getUTCMonth() - i)
+      return data.toISOString().slice(0, 7)
+    })
+    for (const anterior of meses) {
+      const [renda] = await this.doMes(usuario, anterior)
+      if (renda) return renda
+    }
+    return null
+  }
+
   async salvar(usuario: UsuarioLogado, mes: string, valorCentavos: number) {
     let renda = this.achar(usuario, mes)
     if (renda) renda.valorCentavos = valorCentavos

@@ -62,7 +62,8 @@ function removido() {
       <SeloPrivado>Privado</SeloPrivado>
     </div>
     <p class="mt-1 mb-4 text-[13px] text-texto-suave">
-      Usado só para calcular a sua sobra de {{ nomeDoMes(mes) }}. {{ outra }} não vê este valor.
+      Usado só para calcular a sua sobra de {{ nomeDoMes(mes) }} e, do mês atual em diante, dos
+      meses sem outro salário. {{ outra }} não vê este valor.
     </p>
     <form class="flex flex-col gap-4" novalidate @submit.prevent="salvar">
       <div class="flex items-end gap-2">
@@ -123,7 +124,8 @@ function removido() {
       @feito="removido"
       @desatualizado="removido"
     >
-      A sobra de {{ nomeDoMes(mes) }} deixa de ser calculada.
+      A sobra de {{ nomeDoMes(mes) }} deixa de usar este valor. Do mês atual em diante, vale o
+      último salário informado antes, se houver.
     </JanelaDeConfirmacao>
   </section>
 </template>
