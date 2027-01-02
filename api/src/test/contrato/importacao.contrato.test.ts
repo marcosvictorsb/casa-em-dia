@@ -114,6 +114,7 @@ describe.each([
       contaFixa: false,
       previsto: false,
       podeEditar: true,
+      podeVirarContaFixa: false,
     })
     const lidos = async (quem: Quem) =>
       retrato(await pedir(app, 'get', '/api/lancamentos?mes=2026-12', cookies[quem]))

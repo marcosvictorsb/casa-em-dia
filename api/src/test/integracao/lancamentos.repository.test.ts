@@ -84,7 +84,7 @@ describe.each([
   it('o dividido os dois veem, e a outra casa não', async () => {
     const { um, dois, vizinho } = usuarios()
     const { id } = await lancamentos.criar(um, dados(um.id))
-    expect(await lancamentos.buscarVisivel(dois, id)).toEqual({ pagoPorId: um.id })
+    expect(await lancamentos.buscarVisivel(dois, id)).toMatchObject({ pagoPorId: um.id })
     expect(await lancamentos.buscarVisivel(vizinho, id)).toBeNull()
   })
 

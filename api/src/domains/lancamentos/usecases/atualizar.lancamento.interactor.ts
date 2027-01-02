@@ -16,7 +16,12 @@ export class AtualizarLancamentoInteractor {
     // O endereço é conferido antes do corpo
     const editavel = await lancamentoEditavel(this.params, usuario, id)
     if ('recusa' in editavel) return editavel.recusa
-    const preparado = await prepararDadosDoLancamento(this.params, usuario, corpo)
+    const preparado = await prepararDadosDoLancamento(
+      this.params,
+      usuario,
+      corpo,
+      editavel.mesTravado,
+    )
     if ('recusa' in preparado) return preparado.recusa
 
     if (!(await lancamentos.atualizarDoPagador(usuario, editavel.id, preparado.dados))) {

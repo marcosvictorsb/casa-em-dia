@@ -14,6 +14,8 @@ const props = defineProps<{
   opcoes: Opcoes
   percentual: number | null
   previa: { texto?: string; erro?: string }
+  /** Quem paga só é mostrado, sem poder trocar. */
+  pagadorFixo?: boolean
 }>()
 
 const pagoPor = defineModel<Pessoa>('pagoPor', { required: true })
@@ -50,7 +52,12 @@ const legenda = 'mb-1 text-xs font-semibold text-texto-suave'
   <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-[2fr_3fr]">
     <fieldset>
       <legend :class="legenda">{{ tituloDoPagador }}</legend>
-      <div class="flex gap-2">
+      <p v-if="pagadorFixo" class="pagador-fixo flex min-h-11 items-center gap-1.5 text-sm">
+        <IconeMaterial nome="person" />
+        <span class="font-semibold">{{ nomeDe(membros, pagoPor) }}</span>
+        <span class="text-texto-suave">(o mesmo do lançamento)</span>
+      </p>
+      <div v-else class="flex gap-2">
         <label
           v-for="membro in membros"
           :key="membro.pessoa"

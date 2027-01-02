@@ -3,11 +3,18 @@ import type { Pessoa } from '@financeiro/dominio'
 import { computed, ref, watch } from 'vue'
 import type { ErroDaApi } from '../api'
 import { useDivisao } from '../lancamentos/divisao'
-import { mensagemComCampos, mesesDepois, MESES, nomeDoMes } from '../lancamentos/textos'
+import {
+  mensagemComCampos,
+  mesesDepois,
+  MESES,
+  mesVizinho,
+  nomeDoMes,
+} from '../lancamentos/textos'
 import type {
   ContaFixa,
   DadosDaContaFixa,
   FormaPagamento,
+  Lancamento,
   Membro,
   Opcoes,
 } from '../lancamentos/tipos'
@@ -32,6 +39,8 @@ const MAXIMO_DE_MESES_ATRAS = 24
 const props = defineProps<{
   /** Nulo para uma conta nova. */
   conta: ContaFixa | null
+  /** Lançamento que está virando conta fixa: preenche os campos e fixa o pagador e o início. */
+  origem?: Lancamento
   mesAtual: string
   percentualDono: number
   eu: Pessoa
@@ -42,27 +51,37 @@ const emit = defineEmits<{ fechar: []; salva: []; desatualizada: [] }>()
 
 const sessao = useSessao()
 const original = props.conta
+const origem = props.origem
+/** De onde vêm os valores iniciais do formulário. */
+const base = original ?? origem
+const diaInicial = original?.diaVencimento ?? (origem ? Number(origem.data.slice(8)) : '')
 
-const valorTexto = ref(original ? paraCampo(original.valor) : '')
-const descricao = ref(original?.descricao ?? '')
-const categoria = ref(original?.categoria ?? '')
-const dia = ref(original ? String(original.diaVencimento) : '')
-const formaPagamento = ref<FormaPagamento>(original?.formaPagamento ?? 'pix')
-const pagoPor = ref<Pessoa>(original?.pagoPor ?? props.eu)
+const valorTexto = ref(base ? paraCampo(base.valor) : '')
+const descricao = ref(base?.descricao ?? '')
+// Categoria que saiu da lista fica em branco, para ser escolhida de novo
+const categoria = ref(
+  origem && !props.opcoes.categorias.includes(origem.categoria) ? '' : (base?.categoria ?? ''),
+)
+const dia = ref(String(diaInicial))
+const formaPagamento = ref<FormaPagamento>(base?.formaPagamento ?? 'pix')
+const pagoPor = ref<Pessoa>(base?.pagoPor ?? props.eu)
 
 const numeroDoMes = ref(props.mesAtual.slice(5))
 const ano = ref(props.mesAtual.slice(0, 4))
 const anos = Array.from({ length: 7 }, (_, i) => String(Number(props.mesAtual.slice(0, 4)) - 3 + i))
-// O início de uma conta já cadastrada não muda por aqui
-const mesInicio = computed(() => original?.mesInicio ?? `${ano.value}-${numeroDoMes.value}`)
+// O início não muda em conta já cadastrada nem na que nasce de um lançamento
+const mesInicio = computed(
+  () => original?.mesInicio ?? origem?.mes ?? `${ano.value}-${numeroDoMes.value}`,
+)
 
 const mesesAtras = computed(() => mesesDepois(mesInicio.value, props.mesAtual))
-/** Um por mês, do início até o atual. */
-const aCriar = computed(() => mesesAtras.value + 1)
+/** Um por mês, do início até o atual. O mês do lançamento de origem já tem o dele. */
+const aCriar = computed(() => mesesAtras.value + (origem ? 0 : 1))
+const primeiroNovo = computed(() => (origem ? mesVizinho(mesInicio.value, 1) : mesInicio.value))
 
 const percentual = computed(() => props.percentualDono)
 const { tipo, parteDono, parteOutra, divisao, previa } = useDivisao({
-  inicial: original?.divisao,
+  inicial: base?.divisao,
   valorTexto,
   percentual,
   membros: () => props.membros,
@@ -81,6 +100,9 @@ function problema(valor: number | null) {
     return 'Informe o dia do vencimento, de 1 a 31'
   }
   if (!original && mesesAtras.value > MAXIMO_DE_MESES_ATRAS) {
+    if (origem) {
+      return `Só dá para tornar conta fixa um lançamento de até ${MAXIMO_DE_MESES_ATRAS} meses atrás`
+    }
     return `O mês de início pode estar no máximo ${MAXIMO_DE_MESES_ATRAS} meses no passado`
   }
   return previa.value.erro ?? ''
@@ -99,19 +121,24 @@ async function salvar() {
     return
   }
 
-  const corpo: DadosDaContaFixa = {
+  const dados: Omit<DadosDaContaFixa, 'pagoPor' | 'mesInicio'> = {
     descricao: descricao.value.trim(),
     categoria: categoria.value,
     formaPagamento: formaPagamento.value,
     valor,
-    pagoPor: pagoPor.value,
     divisao: divisao.value,
     diaVencimento: Number(dia.value),
-    mesInicio: mesInicio.value,
   }
+  // Vindo de um lançamento, a API tira o pagador e o mês do próprio lançamento
+  const corpo = origem ? dados : { ...dados, pagoPor: pagoPor.value, mesInicio: mesInicio.value }
+  const caminho = origem
+    ? `/api/lancamentos/${origem.id}/conta-fixa`
+    : original
+      ? `/api/contas-fixas/${original.id}`
+      : '/api/contas-fixas'
   enviando.value = true
   try {
-    await sessao.pedirLogado(original ? `/api/contas-fixas/${original.id}` : '/api/contas-fixas', {
+    await sessao.pedirLogado(caminho, {
       metodo: original ? 'PUT' : 'POST',
       corpo,
     })
@@ -120,7 +147,8 @@ async function salvar() {
     const { status } = falha as ErroDaApi
     erro.value = mensagemComCampos(falha as ErroDaApi)
     confirmando.value = false
-    if (status === 403 || status === 404) emit('desatualizada')
+    // 409: o lançamento já virou conta fixa em outra aba
+    if (status === 403 || status === 404 || status === 409) emit('desatualizada')
   } finally {
     enviando.value = false
   }
@@ -129,7 +157,7 @@ async function salvar() {
 
 <template>
   <JanelaModal
-    :titulo="conta ? 'Editar conta fixa' : 'Nova conta fixa'"
+    :titulo="origem ? 'Tornar conta fixa' : conta ? 'Editar conta fixa' : 'Nova conta fixa'"
     subtitulo="Conta que se repete todo mês"
     icone="calendar_month"
     :ocupada="enviando"
@@ -139,6 +167,11 @@ async function salvar() {
       <p v-if="conta" class="aviso rounded-xl bg-primaria-suave px-4 py-3 text-sm">
         As mudanças no cadastro valem para os próximos meses. Para ajustar o valor de um mês já
         lançado, edite o lançamento na tela Lançamentos.
+      </p>
+
+      <p v-if="origem" class="aviso-origem rounded-xl bg-primaria-suave px-4 py-3 text-sm">
+        Este lançamento passa a ser o de {{ nomeDoMes(origem.mes) }} e não muda. A conta se repete a
+        partir do mês seguinte, com os dados abaixo.
       </p>
 
       <div v-show="!confirmando" class="flex flex-col gap-5">
@@ -165,8 +198,9 @@ async function salvar() {
           Em meses mais curtos, vale o último dia do mês.
         </p>
 
-        <p v-if="conta" class="text-sm">
-          <span class="font-semibold">Começa em:</span> {{ nomeDoMes(conta.mesInicio) }}
+        <p v-if="base" class="inicio text-sm">
+          <span class="font-semibold">Começa em:</span> {{ nomeDoMes(mesInicio) }}
+          <span v-if="origem" class="text-texto-suave">(o mês deste lançamento)</span>
         </p>
         <fieldset v-else>
           <legend class="mb-1 text-xs font-semibold text-texto-suave">Mês de início</legend>
@@ -194,6 +228,7 @@ async function salvar() {
           :opcoes="opcoes"
           :percentual="percentualDono"
           :previa="previa"
+          :pagador-fixo="!!origem"
         >
           <template #acoes>ou desativar</template>
         </CamposDoPagamento>
@@ -205,10 +240,19 @@ async function salvar() {
         role="alert"
       >
         <p class="font-semibold">
-          Serão criados {{ aCriar }} lançamentos de {{ descricao.trim() }}, de
-          {{ nomeDoMes(mesInicio) }} a {{ nomeDoMes(mesAtual) }}.
+          <template v-if="aCriar === 1">
+            Será criado 1 lançamento novo de {{ descricao.trim() }}, em {{ nomeDoMes(mesAtual) }}.
+          </template>
+          <template v-else>
+            Serão criados {{ aCriar }} lançamentos{{ origem ? ' novos' : '' }} de
+            {{ descricao.trim() }}, de {{ nomeDoMes(primeiroNovo) }} a {{ nomeDoMes(mesAtual) }}.
+          </template>
         </p>
-        <p class="mt-1">Confira o mês de início antes de confirmar.</p>
+        <p v-if="origem" class="mt-1">
+          O de {{ nomeDoMes(origem.mes) }} não conta. Confira se esses meses já não foram lançados à
+          mão, para não ficarem em dobro.
+        </p>
+        <p v-else class="mt-1">Confira o mês de início antes de confirmar.</p>
       </div>
 
       <div :class="[rodapeDaJanela, 'flex flex-col gap-5']">

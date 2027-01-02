@@ -21,6 +21,7 @@ defineProps<{
 defineEmits<{
   editar: [Lancamento]
   excluir: [Lancamento]
+  tornarFixa: [Lancamento]
   marcar: [item: Lancamento, marcado: boolean]
 }>()
 
@@ -155,6 +156,18 @@ const acao =
           >
             <!-- No tablet e no computador estreito as ações ficam uma sobre a outra, para economizar largura -->
             <div v-if="item.podeEditar" class="md:max-xl:flex md:max-xl:flex-col md:max-xl:items-end max-lg:max-md:block">
+              <!-- No telefone o botão leva o texto; no computador, só o ícone, como os vizinhos -->
+              <button
+                v-if="item.podeVirarContaFixa"
+                type="button"
+                :class="[acao, 'tornar-fixa text-primaria max-md:!w-auto max-md:gap-1.5 max-md:px-3']"
+                :aria-label="`Tornar conta fixa: ${item.descricao}`"
+                title="Tornar conta fixa"
+                @click="$emit('tornarFixa', item)"
+              >
+                <IconeMaterial nome="event_repeat" class="!size-5" />
+                <span class="text-sm font-semibold md:hidden">Tornar conta fixa</span>
+              </button>
               <button
                 type="button"
                 :class="[acao, 'text-primaria']"

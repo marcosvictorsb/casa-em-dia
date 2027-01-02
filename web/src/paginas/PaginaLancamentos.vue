@@ -16,12 +16,14 @@ import {
   campo,
   rodapeDaJanela,
 } from '../componentes/botoes'
+import JanelaDeContaFixa from '../componentes/JanelaDeContaFixa.vue'
 import JanelaDeGasto from '../componentes/JanelaDeGasto.vue'
 import JanelaModal from '../componentes/JanelaModal.vue'
 import SeletorDeMes from '../componentes/SeletorDeMes.vue'
 import TabelaDeLancamentos from '../componentes/TabelaDeLancamentos.vue'
 import { MAXIMO_EM_LOTE, podeSelecionar } from '../lancamentos/selecao'
 import {
+  hoje,
   nomeDe,
   nomeDoMes,
   outraPessoa,
@@ -118,6 +120,32 @@ function salvo(lancamento: Lancamento) {
   // Mostra o mês em que o gasto foi parar
   if (lancamento.mes === mes.value) carregar()
   else mes.value = lancamento.mes
+}
+
+/** Lançamento que está virando conta fixa. */
+const paraFixar = ref<Lancamento | null>(null)
+const mesDeHoje = hoje().slice(0, 7)
+// A conta fixa vale com o percentual do mês atual, que pode não ser o do mês aberto
+const percentualDeHoje = ref(0)
+
+async function pedirParaFixar(item: Lancamento) {
+  if (!doMes.value) return
+  let percentual = doMes.value.percentualDono
+  if (doMes.value.mes !== mesDeHoje) {
+    try {
+      const contas = await sessao.pedirLogado<{ percentualDono: number }>('/api/contas-fixas')
+      percentual = contas.percentualDono
+    } catch {
+      // Só a prévia da divisão usa o número: a janela abre com o do mês aberto
+    }
+  }
+  percentualDeHoje.value = percentual
+  paraFixar.value = item
+}
+
+function fixada() {
+  paraFixar.value = null
+  carregar()
 }
 
 const marcados = shallowReactive(new Set<number | string>())
@@ -376,6 +404,7 @@ async function excluir() {
           @marcar="marcar"
           @editar="emEdicao = $event"
           @excluir="pedirExclusao"
+          @tornar-fixa="pedirParaFixar"
         />
         <p v-else class="rounded-2xl border border-borda bg-white p-10 text-center text-texto-suave">
           Nenhum lançamento encontrado com essa busca ou filtro.
@@ -395,6 +424,20 @@ async function excluir() {
     @fechar="emEdicao = undefined"
     @salvo="salvo"
     @desatualizado="carregar"
+  />
+
+  <JanelaDeContaFixa
+    v-if="paraFixar && opcoes && doMes"
+    :conta="null"
+    :origem="paraFixar"
+    :mes-atual="mesDeHoje"
+    :percentual-dono="percentualDeHoje"
+    :eu="eu"
+    :membros="membros"
+    :opcoes="opcoes"
+    @fechar="paraFixar = null"
+    @salva="fixada"
+    @desatualizada="carregar"
   />
 
   <JanelaModal

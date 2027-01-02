@@ -46,6 +46,7 @@ export const lancamentos: Lancamento[] = itens.map((i) => ({
   contaFixa: i.contaFixa,
   previsto: i.previsto,
   podeEditar: true,
+  podeVirarContaFixa: false,
 }))
 
 export function resumo(extra: Partial<ResumoDoMes> = {}): ResumoDoMes {

@@ -114,8 +114,12 @@ describe.each([
       previsto: false,
     }
     expect(resposta.body).toEqual({ ...esperado, podeEditar: true })
-    expect((await listar(eu)).lancamentos).toEqual([{ ...esperado, podeEditar: true }])
-    expect((await listar(ela)).lancamentos).toEqual([{ ...esperado, podeEditar: false }])
+    expect((await listar(eu)).lancamentos).toEqual([
+      { ...esperado, podeEditar: true, podeVirarContaFixa: true },
+    ])
+    expect((await listar(ela)).lancamentos).toEqual([
+      { ...esperado, podeEditar: false, podeVirarContaFixa: false },
+    ])
   })
 
   it('edita e exclui o que pagou', async () => {

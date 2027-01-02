@@ -15,10 +15,11 @@ export async function lancamentoEditavel(
   { lancamentos, presenter }: { lancamentos: ILancamentoRepository; presenter: IPresenter },
   usuario: UsuarioLogado,
   texto: unknown,
-): Promise<{ id: number } | { recusa: HttpResponse }> {
+): Promise<{ id: number; mesTravado: string | null } | { recusa: HttpResponse }> {
   const id = LancamentoEntity.idDe(texto)
   const achado = id === null ? null : await lancamentos.buscarVisivel(usuario, id)
   if (id === null || !achado) return { recusa: presenter.notFound(NAO_ENCONTRADO) }
   if (achado.pagoPorId !== usuario.id) return { recusa: presenter.forbidden(SO_QUEM_PAGOU) }
-  return { id }
+  // O mês de uma conta fixa já está resolvido: fora dele, ela se repetiria em dobro
+  return { id, mesTravado: achado.contaFixaId ? achado.mes : null }
 }

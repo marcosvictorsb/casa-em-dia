@@ -20,6 +20,7 @@ const gasto = (dados: Partial<Lancamento>): Lancamento => ({
   contaFixa: false,
   previsto: false,
   podeEditar: true,
+  podeVirarContaFixa: false,
   ...dados,
 })
 
@@ -400,6 +401,127 @@ describe('PaginaLancamentos', () => {
       await tela.get('.modo-selecao').trigger('click')
       expect(barra()).toContain('max-md:hidden')
       expect(tela.find('.excluir-selecionados').exists()).toBe(false)
+    })
+  })
+
+  describe('tornar conta fixa', () => {
+    const rota = 'POST /api/lancamentos/5/conta-fixa'
+    const origem = (dados: Partial<Lancamento> = {}) =>
+      gasto({
+        id: 5,
+        descricao: 'Internet',
+        categoria: 'Outros',
+        data: '2026-12-08',
+        valor: 9990,
+        divisao: { tipo: 'meio' },
+        podeVirarContaFixa: true,
+        ...dados,
+      })
+    const com = (item: Lancamento, rotas = {}) =>
+      simularApi({
+        ...base(),
+        'GET /api/lancamentos?mes=2026-12': doMes([item]),
+        ...rotas,
+      })
+    const abrirJanela = async (tela: Tela) => {
+      await tela.get('.tornar-fixa').trigger('click')
+    }
+    const valorDe = (tela: Tela, seletor: string) =>
+      (tela.get(seletor).element as HTMLInputElement).value
+    const envios = (api: ReturnType<typeof simularApi>) =>
+      api.mock.calls.filter(([, o]) => o?.method === 'POST')
+    const texto = (tela: Tela, seletor: string) => tela.get(seletor).text().replace(/\s+/g, ' ')
+
+    it('recarrega a lista quando o lançamento já virou conta fixa (409)', async () => {
+      const api = com(origem(), { [rota]: () => json({ erro: 'Já é de conta fixa' }, 409) })
+      const { tela } = await abrir('/lancamentos')
+      await abrirJanela(tela)
+      const listas = () =>
+        api.mock.calls.filter(([url]) => url === '/api/lancamentos?mes=2026-12').length
+      const antes = listas()
+      await enviar(tela)
+      expect(listas()).toBe(antes + 1)
+    })
+
+    it('só oferece o botão no que a API marca, com nome acessível', async () => {
+      simularApi({
+        ...base(),
+        'GET /api/lancamentos?mes=2026-12': doMes([origem(), gasto({ id: 1 })]),
+      })
+      const { tela } = await abrir('/lancamentos')
+      const botoes = tela.findAll('.tornar-fixa')
+      expect(botoes).toHaveLength(1)
+      expect(botoes[0]!.attributes('aria-label')).toBe('Tornar conta fixa: Internet')
+    })
+
+    it('abre preenchida, com pagador e início fixos, envia e recarrega', async () => {
+      const api = com(origem(), { [rota]: () => json({ id: 1 }, 201) })
+      const { tela } = await abrir('/lancamentos')
+      await abrirJanela(tela)
+
+      expect(valorDe(tela, '#valor')).toBe('99,90')
+      expect(valorDe(tela, '#descricao')).toBe('Internet')
+      expect(valorDe(tela, '#categoria')).toBe('Outros')
+      expect(valorDe(tela, '#dia')).toBe('8')
+      expect(texto(tela, '.pagador-fixo')).toContain('Rafa')
+      expect(tela.find('input[name="pagoPor"]').exists()).toBe(false)
+      expect(tela.find('#mes').exists()).toBe(false)
+      expect(texto(tela, '.inicio')).toContain('Começa em: Dezembro de 2026')
+      expect(texto(tela, '.aviso-origem')).toContain('a partir do mês seguinte')
+
+      const antes = api.mock.calls.length
+      await enviar(tela)
+      expect(envios(api)).toHaveLength(1)
+      expect(corpoDe(api, 'POST')).toEqual({
+        descricao: 'Internet',
+        categoria: 'Outros',
+        formaPagamento: 'pix',
+        valor: 9990,
+        divisao: { tipo: 'meio' },
+        diaVencimento: 8,
+      })
+      expect(tela.find('dialog').exists()).toBe(false)
+      expect(api.mock.calls.slice(antes).map(([url]) => url)).toContain(
+        '/api/lancamentos?mes=2026-12',
+      )
+    })
+
+    it.each([
+      [
+        '2026-10',
+        'Serão criados 2 lançamentos novos de Internet, de Novembro de 2026 a Dezembro de 2026',
+      ],
+      ['2026-11', 'Será criado 1 lançamento novo de Internet, em Dezembro de 2026'],
+    ])('de mês passado (%s), confirma contando só os novos', async (mes, esperado) => {
+      const api = com(origem({ mes }), { [rota]: () => json({ id: 1 }, 201) })
+      const { tela } = await abrir('/lancamentos')
+      await abrirJanela(tela)
+      await enviar(tela)
+
+      expect(texto(tela, '.confirmacao')).toContain(esperado)
+      expect(texto(tela, '.confirmacao')).toContain('não foram lançados à mão')
+      expect(envios(api)).toHaveLength(0)
+      await enviar(tela)
+      expect(envios(api)).toHaveLength(1)
+    })
+
+    it('mostra a recusa da API e mantém a janela', async () => {
+      com(origem(), { [rota]: () => json({ erro: 'Já é uma conta fixa' }, 400) })
+      const { tela } = await abrir('/lancamentos')
+      await abrirJanela(tela)
+      await enviar(tela)
+      expect(tela.get('dialog [role="alert"]').text()).toBe('Já é uma conta fixa')
+    })
+
+    it.each([403, 404])('com %i, mostra a mensagem e recarrega a lista', async (status) => {
+      const api = com(origem(), { [rota]: () => json({ erro: 'Não pode' }, status) })
+      const { tela } = await abrir('/lancamentos')
+      await abrirJanela(tela)
+      await enviar(tela)
+      expect(tela.get('dialog [role="alert"]').text()).toBe('Não pode')
+      expect(
+        api.mock.calls.filter(([url]) => url === '/api/lancamentos?mes=2026-12'),
+      ).toHaveLength(2)
     })
   })
 

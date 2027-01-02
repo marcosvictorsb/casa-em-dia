@@ -55,7 +55,10 @@ describe('listar lançamentos', () => {
     lancamentos.guardar({ divisao: 'SO_DONO' })
     expect(await listar('2026-12', outra)).toMatchObject({
       status: 200,
-      body: { previsao: false, lancamentos: [{ id: 1, podeEditar: false }] },
+      body: {
+        previsao: false,
+        lancamentos: [{ id: 1, podeEditar: false, podeVirarContaFixa: false }],
+      },
     })
     expect(gerar).toHaveBeenCalledWith({ casaId: dono.casaId, mesAtual: '2026-12' })
   })

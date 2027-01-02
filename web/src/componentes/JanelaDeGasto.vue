@@ -95,6 +95,9 @@ function problema(valor: number | null) {
   if (!descricao.value.trim()) return 'Informe a descrição'
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(data.value)) return 'Informe a data'
   if (!categoria.value) return 'Escolha a categoria'
+  if (original?.contaFixa && mes.value !== original.mes) {
+    return 'Lançamento de conta fixa não muda de mês. Dá para mudar o dia, o valor e o restante.'
+  }
   return previa.value.erro ?? ''
 }
 

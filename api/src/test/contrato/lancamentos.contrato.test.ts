@@ -62,6 +62,12 @@ const lido = (pagoPor: Quem, quemVe: Quem, id: unknown, mudancas: object = {}) =
   ...mudancas,
 })
 
+/** No GET, cada item diz ainda se pode virar conta fixa. */
+const listado = (pagoPor: Quem, quemVe: Quem, id: unknown, mudancas: object = {}) => ({
+  ...lido(pagoPor, quemVe, id, mudancas),
+  podeVirarContaFixa: pagoPor === quemVe,
+})
+
 async function criar(quem: Quem, mudancas: object = {}) {
   const resposta = await chamar(quem, 'post', '/api/lancamentos', gasto(quem, mudancas))
   expect(resposta.status).toBe(201)
@@ -102,7 +108,7 @@ describe.each([
           mes: '2026-12',
           percentualDono: 7000,
           previsao: false,
-          lancamentos: [lido(eu, quem, id)],
+          lancamentos: [listado(eu, quem, id)],
         }),
       )
     }
@@ -285,6 +291,104 @@ describe.each([
     log.mockRestore()
   })
 
+  const virar = (mudancas: object = {}) => ({
+    ...conta(eu),
+    ...mudancas,
+    // Nenhum dos dois vem da tela: são descartados
+    pagoPor: ela,
+    mesInicio: '2025-01',
+  })
+  const tornar = (quem: Quem, id: number | string, corpo: object = virar()) =>
+    chamar(quem, 'post', `/api/lancamentos/${id}/conta-fixa`, corpo)
+
+  it('POST conta-fixa cria a conta com o pagador e o mês do lançamento', async () => {
+    const id = await criar(eu, { mes: '2027-01', divisao: { tipo: 'meio' } })
+    const resposta = await tornar(eu, id)
+    const idDaConta = (resposta.corpo as { id: number }).id
+    const esperada = {
+      id: idDaConta,
+      ...conta(eu, { mesInicio: '2027-01' }),
+      ativa: true,
+      podeEditar: true,
+      minhaParte: 250,
+    }
+    expect(resposta).toStrictEqual(respostaJson(201, esperada))
+    // O lançamento só ganha o vínculo, e o mês dele não é previsto de novo
+    for (const quem of [eu, ela]) {
+      expect(await chamar(quem, 'get', '/api/lancamentos?mes=2027-01')).toStrictEqual(
+        respostaJson(200, {
+          mes: '2027-01',
+          percentualDono: 7000,
+          previsao: true,
+          lancamentos: [
+            {
+              ...listado(eu, quem, id, { mes: '2027-01', divisao: { tipo: 'meio' } }),
+              contaFixa: true,
+              podeVirarContaFixa: false,
+            },
+          ],
+        }),
+      )
+    }
+  })
+
+  it('POST conta-fixa: quem não vê recebe 404 e quem não pagou, 403', async () => {
+    const dividido = await criar(eu)
+    const privado = await criar(eu, { divisao: soMeu })
+    expect(await tornar(ela, dividido)).toStrictEqual(
+      erro(403, 'Somente quem pagou pode tornar o lançamento uma conta fixa'),
+    )
+    expect(await tornar(ela, privado, {})).toStrictEqual(NAO_ACHOU)
+    for (const id of [999999999, 'abc', 0, 2147483648, 'previsto-1']) {
+      expect(await tornar(eu, id, {})).toStrictEqual(NAO_ACHOU)
+    }
+    expect(await banco.contaFixa.count()).toBe(0)
+  })
+
+  it('POST conta-fixa: recusa o que já é de conta fixa, o importado e o estorno', async () => {
+    const jaE = await criar(eu)
+    expect((await tornar(eu, jaE)).status).toBe(201)
+    const importado = await criar(eu)
+    const { pagoPorId } = await banco.lancamento.findUniqueOrThrow({ where: { id: importado } })
+    await banco.lancamento.update({
+      where: { id: importado },
+      data: { chaveImportacao: 'a'.repeat(64), importadoPorId: pagoPorId },
+    })
+    const estorno = await criar(eu, { valor: -500 })
+    for (const [id, mensagem] of [
+      [jaE, 'Este lançamento já é de uma conta fixa'],
+      [importado, 'Item importado da fatura não pode virar conta fixa'],
+      [estorno, 'Estorno não pode virar conta fixa'],
+    ] as const) {
+      expect(await tornar(eu, id)).toStrictEqual(erro(409, mensagem))
+    }
+    expect(await banco.contaFixa.count()).toBe(1)
+  })
+
+  it('POST conta-fixa: dados inválidos e mês antigo demais', async () => {
+    const id = await criar(eu)
+    const recusado = (campos: string[]) => erro(400, 'Confira os dados da conta fixa', campos)
+    expect(await tornar(eu, id, {})).toStrictEqual(
+      recusado(['descricao', 'categoria', 'formaPagamento', 'valor', 'divisao', 'diaVencimento']),
+    )
+    expect(await tornar(eu, id, virar({ valor: 0 }))).toStrictEqual(recusado(['valor']))
+    expect(
+      await tornar(
+        eu,
+        id,
+        virar({ divisao: { tipo: 'personalizado', parteDono: 1, parteOutra: 1 } }),
+      ),
+    ).toStrictEqual(erro(400, 'As partes personalizadas devem somar o total', ['divisao']))
+
+    const antigo = await criar(eu, { mes: '2024-11' })
+    expect(await tornar(eu, antigo)).toStrictEqual(
+      erro(400, 'O mês de início pode ser de até 24 meses atrás', ['mesInicio']),
+    )
+    expect(await banco.contaFixa.count()).toBe(0)
+    expect(await banco.contaFixaMes.count()).toBe(0)
+    expect((await tornar(eu, await criar(eu, { mes: '2024-12' }))).status).toBe(201)
+  })
+
   it('GET: mês inválido', async () => {
     for (const consulta of ['', '?mes=2026-13']) {
       expect(await chamar(eu, 'get', `/api/lancamentos${consulta}`)).toStrictEqual(
@@ -315,6 +419,7 @@ describe.each([
             contaFixa: true,
             previsto: true,
             podeEditar: false,
+            podeVirarContaFixa: false,
           },
         ],
       }),
@@ -343,6 +448,7 @@ describe.each([
           contaFixa: true,
           previsto: false,
           podeEditar: true,
+          podeVirarContaFixa: false,
         },
       ],
     })

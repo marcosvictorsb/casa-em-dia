@@ -28,6 +28,7 @@ export interface Lancamento {
   /** Conta fixa de um mês futuro, ainda não lançada. */
   previsto: boolean
   podeEditar: boolean
+  podeVirarContaFixa: boolean
 }
 
 export interface LancamentosDoMes {
@@ -38,7 +39,10 @@ export interface LancamentosDoMes {
   lancamentos: Lancamento[]
 }
 
-export type DadosDoLancamento = Omit<Lancamento, 'id' | 'contaFixa' | 'previsto' | 'podeEditar'>
+export type DadosDoLancamento = Omit<
+  Lancamento,
+  'id' | 'contaFixa' | 'previsto' | 'podeEditar' | 'podeVirarContaFixa'
+>
 
 export interface ContaFixa {
   id: number

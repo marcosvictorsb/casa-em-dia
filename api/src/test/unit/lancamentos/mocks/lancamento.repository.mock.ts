@@ -34,7 +34,13 @@ export class LancamentoRepositoryMock implements ILancamentoRepository {
   guardar(mudancas: Partial<DadosDoLancamento> = {}) {
     const novo = dados(mudancas)
     const papel = novo.pagoPorId === dono.id ? dono.papel : outra.papel
-    const gravado: Gravado = { ...novo, id: this.proximo++, contaFixaId: null, pagoPor: { papel } }
+    const gravado: Gravado = {
+      ...novo,
+      id: this.proximo++,
+      contaFixaId: null,
+      chaveImportacao: null,
+      pagoPor: { papel },
+    }
     this.lancamentos.push(gravado)
     return gravado
   }
@@ -53,6 +59,16 @@ export class LancamentoRepositoryMock implements ILancamentoRepository {
 
   async contasAPrever() {
     return this.contas
+  }
+
+  async travarVisivel(usuario: UsuarioLogado, id: number) {
+    const [achado] = await this.visiveisPorIds(usuario, [id])
+    return achado ?? null
+  }
+
+  async vincularContaFixa(usuario: UsuarioLogado, id: number, contaFixaId: number) {
+    const item = this.doPagador(usuario, id)
+    if (item) item.contaFixaId = contaFixaId
   }
 
   async visiveisPorIds(usuario: UsuarioLogado, ids: number[]) {

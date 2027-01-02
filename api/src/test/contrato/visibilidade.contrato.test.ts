@@ -102,6 +102,7 @@ describe.each([
         contaFixa: false,
         previsto: false,
         podeEditar: ve,
+        podeVirarContaFixa: ve,
       }
       expect(await lancamentosDe(quem, '2026-12')).toStrictEqual(
         respostaJson(200, {
@@ -131,6 +132,7 @@ describe.each([
                   contaFixa: true,
                   previsto: true,
                   podeEditar: false,
+                  podeVirarContaFixa: false,
                 },
               ]
             : [],

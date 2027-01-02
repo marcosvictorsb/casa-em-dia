@@ -1,6 +1,7 @@
 import { paraDivisao } from '@shared/gasto/divisao'
 import { idDaUrl } from '@shared/id'
 import { diaNoMes } from '@shared/mes'
+import { ContaFixaEntity } from '@domains/contas-fixas/entity'
 import { nomeDaForma } from '@shared/opcoes'
 import { pessoaDoPapel } from '@shared/pessoa'
 import type { UsuarioLogado } from '@shared/usuario'
@@ -26,6 +27,8 @@ export interface Lancamento extends DadosDoLancamento {
   id: number | string
   contaFixaId: number | null
   pagoPor: { papel: Papel }
+  /** Preenchida nos importados da fatura. Nunca vai para a resposta. */
+  chaveImportacao: string | null
   previsto?: boolean
 }
 
@@ -35,6 +38,8 @@ export interface ContaAPrever extends Omit<DadosDoLancamento, 'data' | 'mes'> {
   diaVencimento: number
   pagoPor: { papel: Papel }
 }
+
+export type ImpedimentoParaContaFixa = 'jaEContaFixa' | 'importado' | 'estorno' | 'mesAntigo'
 
 export class LancamentoEntity {
   static readonly MAXIMO_EM_LOTE = 2000
@@ -49,6 +54,7 @@ export class LancamentoEntity {
     return {
       id: `previsto-${conta.id}`,
       contaFixaId: conta.id,
+      chaveImportacao: null,
       pagoPorId: conta.pagoPorId,
       pagoPor: conta.pagoPor,
       data: diaNoMes(mes, conta.diaVencimento),
@@ -62,6 +68,25 @@ export class LancamentoEntity {
       parteOutraCentavos: conta.parteOutraCentavos,
       previsto: true,
     }
+  }
+
+  /** O que impede o lançamento de virar conta fixa, sem contar quem pagou. */
+  static impedimentoParaContaFixa(
+    lancamento: Pick<Lancamento, 'contaFixaId' | 'chaveImportacao' | 'valorCentavos' | 'mes'>,
+    mesAtual: string,
+  ): ImpedimentoParaContaFixa | null {
+    if (lancamento.contaFixaId !== null) return 'jaEContaFixa'
+    if (lancamento.chaveImportacao !== null) return 'importado'
+    if (lancamento.valorCentavos < 0) return 'estorno'
+    if (lancamento.mes < ContaFixaEntity.inicioMaisAntigo(mesAtual)) return 'mesAntigo'
+    return null
+  }
+
+  static podeVirarContaFixa(lancamento: Lancamento, usuario: UsuarioLogado, mesAtual: string) {
+    return (
+      lancamento.pagoPorId === usuario.id &&
+      LancamentoEntity.impedimentoParaContaFixa(lancamento, mesAtual) === null
+    )
   }
 
   static paraResposta(lancamento: Lancamento, usuario: UsuarioLogado) {

@@ -9,6 +9,9 @@ import { mesDeReferencia } from '@shared/mes'
 import type { UsuarioLogado } from '@shared/usuario'
 import { camposComErro } from '@shared/validacao'
 
+const MES_TRAVADO =
+  'Lançamento de conta fixa não muda de mês. Dá para mudar o dia, o valor e o restante.'
+
 type Preparado = { dados: DadosDoLancamento } | { recusa: HttpResponse }
 
 /**
@@ -27,6 +30,7 @@ export async function prepararDadosDoLancamento(
   },
   usuario: UsuarioLogado,
   corpo: unknown,
+  mesTravado: string | null = null,
 ): Promise<Preparado> {
   const lido = lancamentoSchema.safeParse(corpo)
   if (!lido.success) {
@@ -38,6 +42,10 @@ export async function prepararDadosDoLancamento(
   const mes = dados.mes ?? dados.data.slice(0, 7)
   if (!mesDeReferencia.safeParse(mes).success) {
     return { recusa: presenter.badRequest('Confira os dados', ['mes']) }
+  }
+
+  if (mesTravado && mes !== mesTravado) {
+    return { recusa: presenter.conflict(MES_TRAVADO, ['mes']) }
   }
 
   const percentualDono = await percentuais.doMes(usuario, mes)

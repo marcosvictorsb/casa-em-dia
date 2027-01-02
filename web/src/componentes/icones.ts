@@ -47,6 +47,7 @@ import arrow_back from '@material-symbols/svg-400/outlined/arrow_back.svg?raw'
 import more_horiz from '@material-symbols/svg-400/outlined/more_horiz.svg?raw'
 import filter_list from '@material-symbols/svg-400/outlined/filter_list.svg?raw'
 import checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw'
+import event_repeat from '@material-symbols/svg-400/outlined/event_repeat.svg?raw'
 
 const desenho = (svg: string) => / d="([^"]+)"/.exec(svg)![1]!
 
@@ -98,6 +99,7 @@ const arquivos = {
   more_horiz,
   filter_list,
   checklist,
+  event_repeat,
 }
 
 export type NomeDoIcone = keyof typeof arquivos

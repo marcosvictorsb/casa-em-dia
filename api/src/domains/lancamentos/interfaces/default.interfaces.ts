@@ -11,7 +11,19 @@ export interface ILancamentoRepository {
     percentualDono: number,
   ): Promise<ContaAPrever[]>
   /** Nulo se não existe ou a pessoa não vê. */
-  buscarVisivel(usuario: UsuarioLogado, id: number): Promise<{ pagoPorId: number } | null>
+  buscarVisivel(
+    usuario: UsuarioLogado,
+    id: number,
+  ): Promise<{ pagoPorId: number; mes: string; contaFixaId: number | null } | null>
+  /** Como a de cima, travando a linha. Só dentro de transação. */
+  travarVisivel(
+    usuario: UsuarioLogado,
+    id: number,
+  ): Promise<Pick<
+    Lancamento,
+    'pagoPorId' | 'contaFixaId' | 'chaveImportacao' | 'valorCentavos' | 'mes'
+  > | null>
+  vincularContaFixa(usuario: UsuarioLogado, id: number, contaFixaId: number): Promise<void>
   /** Dos ids, só os que a pessoa vê. */
   visiveisPorIds(usuario: UsuarioLogado, ids: number[]): Promise<{ pagoPorId: number }[]>
   buscar(usuario: UsuarioLogado, id: number): Promise<Lancamento>

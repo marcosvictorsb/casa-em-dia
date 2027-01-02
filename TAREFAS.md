@@ -3,16 +3,12 @@
 Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
 ## Fila de execução
-1. 6.3 Preparar a publicação (em andamento)
-2. 7 Importar CSV do Inter (em andamento)
-3. 8 Parcelas futuras
-4. 9 Vincular a fatura às contas fixas
-5. 10.1 Avisos de vencimento
-6. 10.2 Limite por categoria
-7. 10.3 Gráficos
-8. 11 Sobra prevista com o último salário informado
-9. 12 Publicar (depende de escolher a hospedagem)
-10. 12.1 Atualização automática (em andamento)
+1. 8 Parcelas futuras
+2. 9 Vincular a fatura às contas fixas
+3. 10.1 Avisos de vencimento
+4. 10.2 Limite por categoria
+5. 10.3 Gráficos
+6. 11 Sobra prevista com o último salário informado
 
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
@@ -33,13 +29,15 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
   Pronto quando: um mês futuro mostra as contas fixas e a previsão do acerto e da sobra, sem permitir editar ou pagar.
 - [x] **6.2 Segurança e troca de senha** (`banco` e `frontend`): sessões no servidor, trocar senha e limite de login.
   Pronto quando: a senha é trocada pela tela e "Sair" invalida o acesso.
-- [ ] **6.3 Preparar a publicação** (`banco`): API servindo as telas, Docker de produção e backup.
+- [x] **6.3 Preparar a publicação** (`banco`): API servindo as telas, Docker de produção e backup.
   Pronto quando: o app sobe em modo de produção na própria máquina e o backup é restaurado em um banco de teste.
 
-## Fase 2: Cartão
-- [ ] **6.5 Exclusão em lote de lançamentos** (`banco` e `frontend`): selecionar e excluir vários de uma vez. Commitada, falta o teste no navegador.
+- [x] **6.4 Tornar conta fixa** (`banco` e `frontend`): botão no lançamento que cria a conta fixa a partir dele.
 
-- [ ] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.
+## Fase 2: Cartão
+- [x] **6.5 Exclusão em lote de lançamentos** (`banco` e `frontend`): selecionar e excluir vários de uma vez.
+
+- [x] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.
 - [ ] **8. Parcelas futuras**, sem duplicar em nova importação.
 - [ ] **9. Vincular itens da fatura às contas fixas.**
   Fase pronta quando: a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 da outra pessoa.
@@ -52,10 +50,10 @@ Detalhes em `docs/TAREFA_10.md`.
 
 ## Ajustes e publicação
 - [ ] **11. Sobra prevista com o último salário informado**, com aviso na tela.
-- [ ] **12. Publicar o app.** Ver `docs/PUBLICACAO.md`.
-- [~] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
+- [x] **12. Publicar o app.** Ver `docs/PUBLICACAO.md`.
+- [x] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.
-- [~] **13. Layout responsivo** (`frontend`): uso no telefone. Falta o teste no aparelho.
+- [x] **13. Layout responsivo** (`frontend`): uso no telefone.
 - [x] **13.1 Versão do app** e aviso no Discord com o que mudou: `npm run publicar`.
 
 ## Estrutura da API

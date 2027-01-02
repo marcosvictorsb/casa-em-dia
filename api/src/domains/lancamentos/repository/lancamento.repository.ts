@@ -42,7 +42,38 @@ export class LancamentoRepository implements ILancamentoRepository {
   async buscarVisivel(usuario: UsuarioLogado, id: number) {
     return this.banco.lancamento.findFirst({
       where: { AND: [{ id }, await filtroDoUsuario(this.banco, usuario)] },
-      select: { pagoPorId: true },
+      select: { pagoPorId: true, mes: true, contaFixaId: true },
+    })
+  }
+
+  /**
+   * Trava a linha até o fim da transação e devolve o que a pessoa vê dela, ou
+   * nulo. Usar dentro de transação ReadCommitted, para reler o que mudou.
+   */
+  async travarVisivel(usuario: UsuarioLogado, id: number) {
+    await this.banco.$queryRaw`
+      SELECT id FROM lancamentos WHERE id = ${id} AND casa_id = ${usuario.casaId} FOR UPDATE`
+    return this.banco.lancamento.findFirst({
+      where: { AND: [{ id }, await filtroDoUsuario(this.banco, usuario)] },
+      select: {
+        pagoPorId: true,
+        contaFixaId: true,
+        chaveImportacao: true,
+        valorCentavos: true,
+        mes: true,
+      },
+    })
+  }
+
+  /** Só muda o vínculo, e só no que a pessoa pagou. */
+  async vincularContaFixa(
+    { id: pagoPorId, casaId }: UsuarioLogado,
+    id: number,
+    contaFixaId: number,
+  ) {
+    await this.banco.lancamento.update({
+      where: { id, casaId, pagoPorId },
+      data: { contaFixaId },
     })
   }
 

@@ -58,6 +58,8 @@ const gasto = (dia, descricao, categoria, formaPagamento, valor, tipo, extra = {
   contaFixa: false,
   previsto: false,
   podeEditar: true,
+  // Como a API: só o gasto próprio que ainda não vem de conta fixa
+  podeVirarContaFixa: !extra.contaFixa && extra.podeEditar !== false && !extra.previsto,
   ...extra,
 })
 const daOutra = { pagoPor: 'outra', podeEditar: false }
@@ -390,6 +392,9 @@ try {
       await lista.keyboard.press('Escape')
       if (telefone) await lista.click('.modo-selecao')
       else await lista.locator('.selecionar').first().uncheck()
+      await lista.getByRole('button', { name: 'Tornar conta fixa: Supermercado do bairro' }).click()
+      await salvar(lista, 'tornar-conta-fixa', {})
+      await lista.keyboard.press('Escape')
       await lista.getByRole('button', { name: 'Editar Supermercado do bairro' }).click()
       await salvar(lista, 'editar-gasto', {})
       await lista.click('input[value="personalizado"] >> xpath=..')

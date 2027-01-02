@@ -195,6 +195,7 @@ describe.each([
         contaFixa: true,
         previsto: false,
         podeEditar: false,
+        podeVirarContaFixa: false,
       },
     ])
     expect((await banco.percentual.findMany()).map((p) => p.mes).sort()).toEqual([
@@ -453,6 +454,7 @@ describe.each([
             contaFixa: true,
             previsto: true,
             podeEditar: false,
+            podeVirarContaFixa: false,
           },
         ],
       })
