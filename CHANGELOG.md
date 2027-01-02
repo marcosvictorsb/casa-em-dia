@@ -2,6 +2,12 @@
 
 Escrito pelo `npm run publicar`, a partir das mensagens dos commits.
 
+## 1.2.0 (01/01/2027)
+
+### Novidades
+
+- previsão das parcelas futuras do cartão
+
 ## 1.1.0 (01/01/2027)
 
 ### Novidades
