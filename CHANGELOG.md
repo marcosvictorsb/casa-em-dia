@@ -2,6 +2,12 @@
 
 Escrito pelo `npm run publicar`, a partir das mensagens dos commits.
 
+## 1.4.0 (01/01/2027)
+
+### Novidades
+
+- gráficos na tela Acompanhamento
+
 ## 1.3.0 (01/01/2027)
 
 ### Novidades
