@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import PaginaAcerto from './paginas/PaginaAcerto.vue'
+import PaginaAcompanhamento from './paginas/PaginaAcompanhamento.vue'
 import PaginaConfiguracoes from './paginas/PaginaConfiguracoes.vue'
 import PaginaContasFixas from './paginas/PaginaContasFixas.vue'
 import PaginaEntrar from './paginas/PaginaEntrar.vue'
@@ -16,6 +17,7 @@ export function criarRouter(historico: RouterHistory) {
       { path: '/lancamentos', component: PaginaLancamentos },
       { path: '/importar-fatura', component: PaginaImportarFatura },
       { path: '/acerto', component: PaginaAcerto },
+      { path: '/acompanhamento', component: PaginaAcompanhamento },
       { path: '/configuracoes', component: PaginaConfiguracoes },
       { path: '/contas-fixas', component: PaginaContasFixas },
       { path: '/entrar', component: PaginaEntrar, meta: { publica: true } },

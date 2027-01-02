@@ -1,6 +1,7 @@
 import { criarTokens } from '@adapters/services/token.service'
 import cookieParser from 'cookie-parser'
 import express from 'express'
+import { rotasDeAcompanhamento } from '@domains/acompanhamento/routers'
 import { makeExigirLogin } from '@domains/autenticacao/factories'
 import { rotasDeAutenticacao } from '@domains/autenticacao/routers'
 import { rotasDeContasFixas } from '@domains/contas-fixas/routers'
@@ -71,6 +72,7 @@ export function criarApp(dependencias: Dependencias) {
   app.use('/api', rotasPrivadas({ banco, agora, login }))
   app.use('/api', rotasDePercentual({ banco, agora, login }))
   app.use('/api', rotasDeResumo({ banco, agora, login }))
+  app.use('/api', rotasDeAcompanhamento({ banco, agora, login }))
   if (pastaWeb) app.use(servirTelas(pastaWeb))
 
   app.use(tratarErro)

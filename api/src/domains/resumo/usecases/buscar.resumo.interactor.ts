@@ -1,12 +1,11 @@
-import { calcularSobra, dividir } from '@financeiro/dominio'
 import type {
   BuscarResumoInteractorDependencies,
   InputBuscarResumo,
 } from '@domains/resumo/interfaces'
 import type { HttpResponse } from '@protocols/http'
 import { MENSAGEM_DO_MES, mesDeReferencia, mesEmSaoPaulo } from '@shared/mes'
-import { pessoaDoPapel } from '@shared/pessoa'
 import { calcularAcertoDoMes } from './calcular.acerto.do.mes'
+import { calcularDadosDaPessoa } from './calcular.dados.da.pessoa'
 
 export class BuscarResumoInteractor {
   constructor(private params: BuscarResumoInteractorDependencies) {}
@@ -29,40 +28,24 @@ export class BuscarResumoInteractor {
       escolhido,
       mesAtual,
     )
-    const pessoa = pessoaDoPapel(usuario.papel)
-    // Daqui para baixo, só dados do próprio usuário
-    // Do mês atual em diante, sem salário no mês vale o último informado
-    const renda =
-      escolhido < mesAtual
-        ? (await rendas.doMes(usuario, escolhido))[0]
-        : await rendas.ultimaAte(usuario, escolhido)
-    const minhasReservas = await reservas.doMes(usuario, escolhido)
-    const salario = renda?.valorCentavos ?? null
-    const valoresReservados = minhasReservas.map((reserva) => reserva.valorCentavos)
+    const daPessoa = await calcularDadosDaPessoa(
+      { rendas, reservas },
+      usuario,
+      { mes: escolhido, mesAtual, gastos, percentualDono },
+    )
+    const { pessoa, renda } = daPessoa
 
     return presenter.ok({
       mes: escolhido,
       eu: pessoa,
       percentualDono,
-      minhaParte: gastos.reduce(
-        (soma, gasto) => soma + dividir(gasto.valor, gasto.divisao, percentualDono)[pessoa],
-        0,
-      ),
-      salario,
+      minhaParte: daPessoa.minhaParte,
+      salario: daPessoa.salario,
       /** Mês do salário usado, quando não é o do próprio resumo. */
       salarioDeMes: renda && renda.mes !== escolhido ? renda.mes : null,
-      reservas: minhasReservas,
-      totalReservas: valoresReservados.reduce((soma, valor) => soma + valor, 0),
-      sobra:
-        salario === null
-          ? null
-          : calcularSobra({
-              pessoa,
-              salario,
-              gastos,
-              percentualDono,
-              reservas: valoresReservados,
-            }),
+      reservas: daPessoa.reservas,
+      totalReservas: daPessoa.totalReservas,
+      sobra: daPessoa.sobra,
       ...doAcerto,
     })
   }

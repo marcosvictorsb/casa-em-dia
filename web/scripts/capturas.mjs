@@ -202,6 +202,45 @@ try {
     }
   }
 
+  /** Tela Acompanhamento, com valores fictícios: mês vazio, sem salário, falta e estorno. */
+  function acompanhamento(eu, { vazio = false } = {}) {
+    const meses = ['07', '08', '09', '10', '11', '12'].map((numero, i) => {
+      const semDados = vazio || i === 0
+      return {
+        mes: `2026-${numero}`,
+        previsao: false,
+        vazio: semDados,
+        minhaParte: semDados ? 0 : [0, 128000, 412345, 136500, 150990, 136500][i],
+        sobra: semDados || i === 1 ? null : [0, null, -62345, 233500, 180000, 233500][i],
+        salarioDeMes: null,
+      }
+    })
+    const proximos = ['01', '02', '03', '04', '05', '06']
+    return {
+      ...respostasDoExemplo(eu),
+      '/api/acompanhamento': {
+        mes: '2026-12',
+        eu,
+        meses,
+        origem: vazio
+          ? { contasFixas: 0, cartao: 0, outros: 0 }
+          : { contasFixas: 136500, cartao: -3000, outros: 2123456 },
+        parcelas: proximos.map((numero, i) => ({
+          mes: `2027-${numero}`,
+          total: vazio ? 0 : [123456, 123456, 45000, 20000, 20000, 0][i],
+        })),
+        categorias: vazio
+          ? []
+          : [
+              { categoria: 'Supermercado', atual: 2123456, anterior: 98000 },
+              { categoria: 'Moradia', atual: 80500, anterior: 80500 },
+              { categoria: 'Restaurantes', atual: 0, anterior: 12000 },
+              { categoria: 'Compras', atual: -3000, anterior: 45000 },
+            ],
+      },
+    }
+  }
+
   for (const tamanho of TAMANHOS) {
     const telefone = tamanho.width < 768
     const pasta = tamanho.width === 1280 ? saida : `${saida}${tamanho.width}/`
@@ -474,6 +513,17 @@ try {
         // O mês aberto começa no atual: a seta leva ao seguinte, já respondido como previsão
         await pagina.click('[aria-label="Próximo mês"]')
         await pagina.waitForSelector('.aviso-previsao')
+        await salvar(pagina, nome)
+        await pagina.close()
+      }
+
+      for (const [nome, extras] of [
+        ['acompanhamento', acompanhamento('dono')],
+        ['acompanhamento-alex', acompanhamento('outra')],
+        ['acompanhamento-vazio', acompanhamento('dono', { vazio: true })],
+      ]) {
+        const pagina = await abrir('/acompanhamento', { extras })
+        await pagina.waitForSelector('.seis-meses')
         await salvar(pagina, nome)
         await pagina.close()
       }

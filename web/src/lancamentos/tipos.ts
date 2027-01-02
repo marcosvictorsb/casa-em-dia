@@ -187,3 +187,22 @@ export interface ResultadoDaImportacao {
   /** Já contados em `importados`. */
   vinculados: number
 }
+
+/** Resposta de GET /api/acompanhamento. Valores em centavos, só de quem entrou. */
+export interface Acompanhamento {
+  mes: string
+  eu: Pessoa
+  /** Seis meses, do mais antigo até `mes` */
+  meses: {
+    mes: string
+    previsao: boolean
+    vazio: boolean
+    minhaParte: number
+    sobra: number | null
+    /** Mês do salário usado, quando não é o da própria linha. */
+    salarioDeMes: string | null
+  }[]
+  origem: { contasFixas: number; cartao: number; outros: number }
+  parcelas: { mes: string; total: number }[]
+  categorias: { categoria: string; atual: number; anterior: number }[]
+}

@@ -28,6 +28,7 @@ const TELAS = [
   { caminho: '/importar-fatura', nome: 'Importar fatura', icone: 'upload_file' },
   { caminho: '/contas-fixas', nome: 'Contas fixas', icone: 'calendar_month' },
   { caminho: '/acerto', nome: 'Acerto', icone: 'swap_horiz' },
+  { caminho: '/acompanhamento', nome: 'Acompanhamento', icone: 'bar_chart' },
   { caminho: '/configuracoes', nome: 'Configurações', icone: 'settings' },
 ] as const
 

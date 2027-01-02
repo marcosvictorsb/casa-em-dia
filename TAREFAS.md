@@ -3,9 +3,7 @@
 Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
 ## Fila de execução
-1. 10.1 Avisos de vencimento
-2. 10.2 Limite por categoria
-3. 10.3 Gráficos
+Vazia.
 
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
@@ -41,9 +39,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
 ## Fase 3: Acompanhamento
 Detalhes em `docs/TAREFA_10.md`.
-- [ ] **10.1 Avisos de vencimento**, com "Marcar como paga".
-- [ ] **10.2 Limite por categoria**, sobre a minha parte.
-- [ ] **10.3 Gráficos**, na tela Acompanhamento.
+- [x] **10.3 Gráficos**, na tela Acompanhamento.
 
 ## Ajustes e publicação
 - [x] **11. Sobra prevista com o último salário informado**, com aviso na tela.

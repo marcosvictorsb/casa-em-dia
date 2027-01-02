@@ -49,6 +49,7 @@ import filter_list from '@material-symbols/svg-400/outlined/filter_list.svg?raw'
 import checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw'
 import link from '@material-symbols/svg-400/outlined/link.svg?raw'
 import event_repeat from '@material-symbols/svg-400/outlined/event_repeat.svg?raw'
+import bar_chart from '@material-symbols/svg-400/outlined/bar_chart.svg?raw'
 
 const desenho = (svg: string) => / d="([^"]+)"/.exec(svg)![1]!
 
@@ -102,6 +103,7 @@ const arquivos = {
   checklist,
   event_repeat,
   link,
+  bar_chart,
 }
 
 export type NomeDoIcone = keyof typeof arquivos

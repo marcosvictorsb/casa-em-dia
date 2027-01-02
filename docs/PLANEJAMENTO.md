@@ -111,7 +111,7 @@ Valores em dinheiro são guardados em **centavos (inteiros)**, para evitar erro 
 |---|---|---|
 | 1. Base | login dos dois, lançamentos, divisão, contas fixas, acerto e sobra | o exemplo, lançado no app, dá acerto de R$ 285,00 |
 | 2. Cartão | importação do CSV, parcelas e vínculo com contas fixas | a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 de Alex |
-| 3. Acompanhamento | gráficos, limite por categoria, avisos de vencimento | a definir |
+| 3. Acompanhamento | gráficos | os valores batem com o resumo de cada mês |
 
 ## 9. Em aberto
 

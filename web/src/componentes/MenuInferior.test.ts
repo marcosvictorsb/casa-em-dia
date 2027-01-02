@@ -36,12 +36,13 @@ describe('MenuInferior', () => {
     await abrirMais(tela)
     const links = menu(tela).findAll('a')
     expect(links.map((a) => a.attributes('href'))).toEqual([
+      '/acompanhamento',
       '/contas-fixas',
       '/importar-fatura',
       '/configuracoes',
     ])
 
-    await links[0]!.trigger('click')
+    await links[1]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/contas-fixas')
     expect(menu(tela).exists()).toBe(false)

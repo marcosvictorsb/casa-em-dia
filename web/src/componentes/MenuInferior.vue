@@ -20,6 +20,7 @@ const TELAS = [
   { caminho: '/acerto', nome: 'Acerto', icone: 'swap_horiz' },
 ] as const
 const OUTRAS = [
+  { caminho: '/acompanhamento', nome: 'Acompanhamento', icone: 'bar_chart' },
   { caminho: '/contas-fixas', nome: 'Contas fixas', icone: 'calendar_month' },
   { caminho: '/importar-fatura', nome: 'Importar fatura', icone: 'upload_file' },
   { caminho: '/configuracoes', nome: 'Configurações', icone: 'settings' },

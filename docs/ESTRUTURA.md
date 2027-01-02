@@ -15,7 +15,8 @@ api/src/
   infra/database/    conexão, transação, trava da casa, deadlock, visibilidade
   shared/            mês, pessoa, usuário, id da URL, opções, gasto, validação
   domains/           autenticacao, percentual, leitura, privados, contas-fixas,
-                     lancamentos, importacao, resumo, webhook-github
+                     lancamentos, importacao, resumo, acompanhamento,
+                     webhook-github
   gerado/            cliente do Prisma (não versionado)
   test/
     apoio/           banco de teste, usuários de teste e ajudantes

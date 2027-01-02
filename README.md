@@ -44,7 +44,7 @@ npm run cobertura
 - [O que o app faz](docs/PLANEJAMENTO.md)
 - [Padrão da API e como criar um caso de uso](docs/ESTRUTURA.md)
 - [Publicação e backup](docs/PUBLICACAO.md)
-- [Avisos, limites e gráficos (pendente)](docs/TAREFA_10.md)
+- [Gráficos](docs/TAREFA_10.md)
 - [Tarefas e andamento](TAREFAS.md)
 
 Nunca versione o `.env`, faturas em CSV ou dados reais.

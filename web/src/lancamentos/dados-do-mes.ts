@@ -8,7 +8,7 @@ import type { Membro } from './tipos'
  * Carrega o que uma tela mostra do mês aberto, junto com os nomes da casa.
  * Os dados ficam só na tela: ao sair, são descartados com ela.
  */
-export function useDadosDoMes<T extends { mes: string; percentualDono: number }>(
+export function useDadosDoMes<T extends { mes: string; percentualDono?: number }>(
   buscar: (mes: string) => Promise<T>,
 ) {
   const sessao = useSessao()
@@ -39,7 +39,8 @@ export function useDadosDoMes<T extends { mes: string; percentualDono: number }>
       // Resposta de um mês que já não está na tela é ignorada
       if (pedido !== ultimoPedido) return
       dados.value = resposta
-      casa.percentualDono = resposta.percentualDono
+      // Sem percentual na resposta, o menu não mostra o de outro mês
+      casa.percentualDono = resposta.percentualDono ?? null
     } catch (falha) {
       if (pedido !== ultimoPedido) return
       dados.value = null

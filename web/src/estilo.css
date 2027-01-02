@@ -20,6 +20,9 @@
   --color-aviso-texto: #331200;
   --color-aviso-suave: #fef3c7;
 
+  /* Segunda série dos gráficos, sem confundir com a cor das pessoas */
+  --color-sobra: #7c5cbf;
+
   /* Cor fixa de cada pessoa, sempre acompanhada do nome */
   --color-dono: #2151da;
   --color-dono-suave: #dce1ff;
