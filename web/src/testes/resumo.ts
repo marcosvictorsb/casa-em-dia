@@ -45,6 +45,7 @@ export const lancamentos: Lancamento[] = itens.map((i) => ({
   divisao: i.divisao,
   contaFixa: i.contaFixa,
   previsto: i.previsto,
+  parcela: null,
   podeEditar: true,
   podeVirarContaFixa: false,
 }))
@@ -96,6 +97,7 @@ export function previsao(quem: typeof usuario = rafa) {
     data: aluguel.data,
     mes: '2027-01',
     previsto: true,
+    parcela: null,
     podeEditar: false,
   }
   const acerto = { ...resumo().acerto, valor: 30000, itens: [aluguel] }

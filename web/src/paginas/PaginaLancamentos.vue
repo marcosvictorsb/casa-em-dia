@@ -278,7 +278,7 @@ async function excluir() {
       >
         <p class="font-semibold">Nenhum lançamento em {{ nomeDoMes(mes) }}</p>
         <p class="mt-1 text-sm text-texto-suave">
-          <template v-if="doMes.previsao">Também não há contas fixas previstas. </template>
+          <template v-if="doMes.previsao">Também não há contas fixas nem parcelas previstas. </template>
           Use "Novo gasto" para registrar o primeiro.
         </p>
       </section>

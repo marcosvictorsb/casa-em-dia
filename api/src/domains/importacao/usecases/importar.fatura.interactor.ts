@@ -5,6 +5,7 @@ import type {
   ItemImportado,
 } from '@domains/importacao/interfaces'
 import { importarFaturaSchema } from '@domains/importacao/schemas'
+import { ParcelaEntity } from '@domains/lancamentos/entity'
 import { dividir, type Divisao } from '@financeiro/dominio'
 import type { HttpResponse } from '@protocols/http'
 import { camposComErro } from '@shared/validacao'
@@ -49,15 +50,30 @@ export class ImportarFaturaInteractor {
 
     // Com a casa travada, duas confirmações ao mesmo tempo não duplicam itens
     const resultado = await transacao.executar(usuario.casaId, async (repositorios) => {
-      const importadas = await repositorios.importacoes.chavesImportadas(
-        usuario,
-        escolhidos.map(({ chave }) => chave),
-      )
+      // Todas as do arquivo, e não só as escolhidas: a conferência das parcelas
+      // precisa dar o mesmo resultado que a prévia mostrou
+      const importadas = await repositorios.importacoes.chavesImportadas(usuario, [
+        ...fatura.itens.keys(),
+      ])
       const novos = escolhidos.filter(({ chave }) => !importadas.has(chave))
       if (novos.length > 0) {
         const doMes = await repositorios.percentuais.doMes(usuario, mes)
         await repositorios.percentuais.fixar(usuario, mes, doMes)
-        await repositorios.importacoes.gravar(usuario, mes, novos)
+        const parcelados = await repositorios.importacoes.parcelados(usuario)
+        const conferencias = FaturaEntity.conferirParcelas(
+          fatura,
+          importadas,
+          ParcelaEntity.prever(parcelados),
+        )
+        await repositorios.importacoes.gravar(
+          usuario,
+          mes,
+          novos.map((novo) => {
+            const conferencia = conferencias.get(novo.chave)
+            if (conferencia?.parcelaPrevista !== 'confirmada') return novo
+            return { ...novo, item: { ...novo.item, categoria: conferencia.categoria } }
+          }),
+        )
       }
       return { importados: novos.length, jaImportados: escolhidos.length - novos.length }
     })

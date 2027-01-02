@@ -39,6 +39,15 @@ export class LancamentoRepository implements ILancamentoRepository {
     })
   }
 
+  /** Sem filtro de visibilidade, de propósito: ver a interface. */
+  async parceladosDaCasa({ casaId }: UsuarioLogado) {
+    return this.banco.lancamento.findMany({
+      where: { casaId, parcelaNumero: { not: null } },
+      include: comPagador,
+      orderBy: { id: 'asc' },
+    })
+  }
+
   async buscarVisivel(usuario: UsuarioLogado, id: number) {
     return this.banco.lancamento.findFirst({
       where: { AND: [{ id }, await filtroDoUsuario(this.banco, usuario)] },

@@ -29,6 +29,9 @@ export interface Lancamento extends DadosDoLancamento {
   pagoPor: { papel: Papel }
   /** Preenchida nos importados da fatura. Nunca vai para a resposta. */
   chaveImportacao: string | null
+  /** Preenchidas juntas, nos parcelados da fatura. */
+  parcelaNumero: number | null
+  parcelaTotal: number | null
   previsto?: boolean
 }
 
@@ -55,6 +58,8 @@ export class LancamentoEntity {
       id: `previsto-${conta.id}`,
       contaFixaId: conta.id,
       chaveImportacao: null,
+      parcelaNumero: null,
+      parcelaTotal: null,
       pagoPorId: conta.pagoPorId,
       pagoPor: conta.pagoPor,
       data: diaNoMes(mes, conta.diaVencimento),
@@ -84,9 +89,16 @@ export class LancamentoEntity {
 
   static podeVirarContaFixa(lancamento: Lancamento, usuario: UsuarioLogado, mesAtual: string) {
     return (
+      !lancamento.previsto &&
       lancamento.pagoPorId === usuario.id &&
       LancamentoEntity.impedimentoParaContaFixa(lancamento, mesAtual) === null
     )
+  }
+
+  static parcela({ parcelaNumero, parcelaTotal }: Lancamento) {
+    return parcelaNumero === null || parcelaTotal === null
+      ? null
+      : { numero: parcelaNumero, total: parcelaTotal }
   }
 
   static paraResposta(lancamento: Lancamento, usuario: UsuarioLogado) {

@@ -35,6 +35,7 @@ export class ListarLancamentosInteractor {
       previsao: escolhido > mesAtual,
       lancamentos: doMes.map((lancamento) => ({
         ...LancamentoEntity.paraResposta(lancamento, usuario),
+        parcela: LancamentoEntity.parcela(lancamento),
         podeVirarContaFixa: LancamentoEntity.podeVirarContaFixa(lancamento, usuario, mesAtual),
       })),
     })

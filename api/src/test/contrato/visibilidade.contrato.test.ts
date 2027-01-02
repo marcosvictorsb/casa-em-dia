@@ -102,6 +102,7 @@ describe.each([
         contaFixa: false,
         previsto: false,
         podeEditar: ve,
+        parcela: null,
         podeVirarContaFixa: ve,
       }
       expect(await lancamentosDe(quem, '2026-12')).toStrictEqual(
@@ -132,6 +133,7 @@ describe.each([
                   contaFixa: true,
                   previsto: true,
                   podeEditar: false,
+                  parcela: null,
                   podeVirarContaFixa: false,
                 },
               ]

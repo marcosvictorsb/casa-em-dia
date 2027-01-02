@@ -39,6 +39,8 @@ export class LancamentoRepositoryMock implements ILancamentoRepository {
       id: this.proximo++,
       contaFixaId: null,
       chaveImportacao: null,
+      parcelaNumero: null,
+      parcelaTotal: null,
       pagoPor: { papel },
     }
     this.lancamentos.push(gravado)
@@ -55,6 +57,10 @@ export class LancamentoRepositoryMock implements ILancamentoRepository {
 
   async visiveisDoMes(usuario: UsuarioLogado, mes: string) {
     return this.lancamentos.filter((item) => item.mes === mes && this.ve(usuario, item))
+  }
+
+  async parceladosDaCasa() {
+    return this.lancamentos.filter((item) => item.parcelaNumero !== null)
   }
 
   async contasAPrever() {

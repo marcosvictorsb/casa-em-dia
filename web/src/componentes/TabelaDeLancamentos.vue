@@ -27,6 +27,12 @@ defineEmits<{
 
 const acao =
   'inline-flex max-lg:size-11 size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-fundo-suave focus-visible:outline-2 focus-visible:outline-primaria'
+
+/** Por que a linha não tem botões. A parcela prevista depende da fatura, não só do mês. */
+const semAcoes = (item: Lancamento) => {
+  if (!item.previsto) return 'Só quem pagou altera'
+  return item.parcela ? 'Disponível ao importar a fatura' : 'Disponível quando o mês chegar'
+}
 </script>
 
 <template>
@@ -96,6 +102,12 @@ const acao =
                 class="selo-fixa rounded-md bg-fundo-medio px-2 text-xs font-semibold"
               >
                 Fixa
+              </span>
+              <span
+                v-if="item.parcela"
+                class="parcela rounded-md bg-fundo-medio px-2 text-xs font-semibold whitespace-nowrap tabular-nums"
+              >
+                Parcela {{ item.parcela.numero }}/{{ item.parcela.total }}
               </span>
               <SeloPrevisto v-if="item.previsto" />
             </div>
@@ -188,7 +200,7 @@ const acao =
               </button>
             </div>
             <span v-else class="inline-block w-20 md:max-xl:w-16 text-xs whitespace-normal text-texto-suave max-md:w-auto">
-              {{ item.previsto ? 'Disponível quando o mês chegar' : 'Só quem pagou altera' }}
+              {{ semAcoes(item) }}
             </span>
           </td>
         </tr>

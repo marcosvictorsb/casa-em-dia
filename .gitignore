@@ -15,3 +15,5 @@ web/capturas/
 backups/
 *.sql.gz
 avisos/
+# Painel ao vivo, só no computador de quem desenvolve
+painel-local/

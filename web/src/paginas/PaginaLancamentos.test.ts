@@ -19,6 +19,7 @@ const gasto = (dados: Partial<Lancamento>): Lancamento => ({
   divisao: { tipo: 'proporcional' },
   contaFixa: false,
   previsto: false,
+  parcela: null,
   podeEditar: true,
   podeVirarContaFixa: false,
   ...dados,
@@ -712,5 +713,32 @@ describe('PaginaLancamentos', () => {
       expect(excluir().attributes('disabled')).toBeUndefined()
       expect(tela.find('.limite').exists()).toBe(false)
     })
+  })
+
+  it('mostra o número da parcela em reais e previstas', async () => {
+    const parcela = { numero: 5, total: 10 }
+    const previsto = { previsto: true, podeEditar: false, mes: '2027-01' }
+    simularApi({
+      ...base(),
+      'GET /api/lancamentos?mes=2026-12': doMes([gasto({ id: 1, parcela }), gasto({ id: 2 })]),
+      'GET /api/lancamentos?mes=2027-01': doMes(
+        [
+          gasto({ id: 'previsto-1', ...previsto }),
+          gasto({ id: 'previsto-parcela-2', ...previsto, parcela: { numero: 6, total: 10 } }),
+        ],
+        '2027-01',
+      ),
+    })
+    const { tela } = await abrir('/lancamentos')
+    expect(tela.findAll('.parcela').map((p) => p.text())).toEqual(['Parcela 5/10'])
+
+    await tela.get('[aria-label="Próximo mês"]').trigger('click')
+    await flushPromises()
+    const [daParcela, daConta] = linhas(tela)
+    expect(daParcela!.get('.parcela').text()).toBe('Parcela 6/10')
+    expect(daParcela!.text()).toContain('Previsto')
+    expect(daParcela!.text()).toContain('Disponível ao importar a fatura')
+    expect(daConta!.text()).toContain('Disponível quando o mês chegar')
+    expect(tela.get('.aviso-previsao').text()).toContain('parcelas')
   })
 })

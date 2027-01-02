@@ -79,6 +79,7 @@ describe.each([
         valor,
         divisao: divisoes[i],
         jaImportado,
+        parcelaPrevista: null,
       })),
     })
 
@@ -101,7 +102,7 @@ describe.each([
 
   it('GET /api/lancamentos devolve o que foi importado', async () => {
     await confirmar(eu, await incluir(eu))
-    const item = (descricao: string, valor: number) => ({
+    const item = (descricao: string, valor: number, parcela: object | null = null) => ({
       id: expect.any(Number),
       data: '2026-12-15',
       mes: '2026-12',
@@ -113,6 +114,7 @@ describe.each([
       divisao: soMeu,
       contaFixa: false,
       previsto: false,
+      parcela,
       podeEditar: true,
       podeVirarContaFixa: false,
     })
@@ -121,7 +123,10 @@ describe.each([
     const corpo = (lancamentos: object[]) =>
       respostaJson(200, { mes: '2026-12', percentualDono: 7000, previsao: false, lancamentos })
     expect(await lidos(eu)).toStrictEqual(
-      corpo([item('MERCADO FICTICIO', 10000), item('LOJA INVENTADA', 1000)]),
+      corpo([
+        item('MERCADO FICTICIO', 10000),
+        item('LOJA INVENTADA', 1000, { numero: 2, total: 10 }),
+      ]),
     )
     expect(await lidos(ela)).toStrictEqual(corpo([]))
   })

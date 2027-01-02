@@ -1,4 +1,4 @@
-import type { Divisao, DivisaoSugerida, ItemDaFatura, Pessoa } from '@financeiro/dominio'
+import type { Divisao, ItemDaFatura, Parcela, Pessoa } from '@financeiro/dominio'
 
 export type FormaPagamento = 'cartao' | 'pix' | 'debito' | 'dinheiro' | 'descontoEmFolha'
 
@@ -25,8 +25,10 @@ export interface Lancamento {
   divisao: Divisao
   /** Gerado por uma conta fixa. */
   contaFixa: boolean
-  /** Conta fixa de um mês futuro, ainda não lançada. */
+  /** Conta fixa ou parcela de um mês futuro, ainda não lançada. */
   previsto: boolean
+  /** Número da parcela, nas compras parceladas. */
+  parcela: Parcela | null
   podeEditar: boolean
   podeVirarContaFixa: boolean
 }
@@ -41,7 +43,7 @@ export interface LancamentosDoMes {
 
 export type DadosDoLancamento = Omit<
   Lancamento,
-  'id' | 'contaFixa' | 'previsto' | 'podeEditar' | 'podeVirarContaFixa'
+  'id' | 'contaFixa' | 'previsto' | 'parcela' | 'podeEditar' | 'podeVirarContaFixa'
 >
 
 export interface ContaFixa {
@@ -139,7 +141,13 @@ export interface ResumoDoMes {
 
 export interface ItemDaPrevia extends Omit<ItemDaFatura, 'chave'> {
   chave: string
-  divisao: DivisaoSugerida
+  /** A sugestão, ou a da parcela prevista, que pode ser personalizada. */
+  divisao: Divisao
+  /**
+   * `confirmada`: é uma parcela já prevista, com a categoria e a divisão dela.
+   * `emDuvida`: parece com mais de uma compra, e a divisão é a sugestão de sempre.
+   */
+  parcelaPrevista: 'confirmada' | 'emDuvida' | null
   /** Já veio em uma importação anterior: não entra de novo. */
   jaImportado: boolean
 }

@@ -65,6 +65,7 @@ const lido = (pagoPor: Quem, quemVe: Quem, id: unknown, mudancas: object = {}) =
 /** No GET, cada item diz ainda se pode virar conta fixa. */
 const listado = (pagoPor: Quem, quemVe: Quem, id: unknown, mudancas: object = {}) => ({
   ...lido(pagoPor, quemVe, id, mudancas),
+  parcela: null,
   podeVirarContaFixa: pagoPor === quemVe,
 })
 
@@ -324,6 +325,7 @@ describe.each([
             {
               ...listado(eu, quem, id, { mes: '2027-01', divisao: { tipo: 'meio' } }),
               contaFixa: true,
+              parcela: null,
               podeVirarContaFixa: false,
             },
           ],
@@ -419,6 +421,7 @@ describe.each([
             contaFixa: true,
             previsto: true,
             podeEditar: false,
+            parcela: null,
             podeVirarContaFixa: false,
           },
         ],
@@ -448,6 +451,7 @@ describe.each([
           contaFixa: true,
           previsto: false,
           podeEditar: true,
+          parcela: null,
           podeVirarContaFixa: false,
         },
       ],

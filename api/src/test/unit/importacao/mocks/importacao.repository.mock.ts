@@ -1,5 +1,6 @@
 import type { LancamentoDoHistorico } from '@domains/importacao/entity'
 import type { IImportacaoRepository, ItemImportado } from '@domains/importacao/interfaces'
+import type { LancamentoParcelado } from '@domains/lancamentos/entity'
 import type { UsuarioLogado } from '@shared/usuario'
 
 type Gravado = ItemImportado & { usuarioId: number; mes: string }
@@ -15,6 +16,13 @@ export class ImportacaoRepositoryMock implements IImportacaoRepository {
         .filter((item) => item.usuarioId === usuario.id && chaves.includes(item.chave))
         .map((item) => item.chave),
     )
+  }
+
+  /** O que o teste puser, por usuário. */
+  parceladosDe = new Map<number, LancamentoParcelado[]>()
+
+  async parcelados(usuario: UsuarioLogado) {
+    return this.parceladosDe.get(usuario.id) ?? []
   }
 
   async historico(usuario: UsuarioLogado) {

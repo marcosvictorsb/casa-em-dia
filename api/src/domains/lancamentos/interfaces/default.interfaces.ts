@@ -1,4 +1,9 @@
-import type { ContaAPrever, DadosDoLancamento, Lancamento } from '@domains/lancamentos/entity'
+import type {
+  ContaAPrever,
+  DadosDoLancamento,
+  Lancamento,
+  LancamentoParcelado,
+} from '@domains/lancamentos/entity'
 import type { Pessoa } from '@financeiro/dominio'
 import type { UsuarioLogado } from '@shared/usuario'
 
@@ -10,6 +15,11 @@ export interface ILancamentoRepository {
     mes: string,
     percentualDono: number,
   ): Promise<ContaAPrever[]>
+  /**
+   * Todas as parcelas gravadas da casa, inclusive as que a pessoa não vê. Só
+   * para calcular a previsão: filtre o resultado antes de responder.
+   */
+  parceladosDaCasa(usuario: UsuarioLogado): Promise<LancamentoParcelado[]>
   /** Nulo se não existe ou a pessoa não vê. */
   buscarVisivel(
     usuario: UsuarioLogado,

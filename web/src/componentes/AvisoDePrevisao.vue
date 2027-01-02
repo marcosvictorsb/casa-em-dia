@@ -12,8 +12,8 @@ defineProps<{ mes: string }>()
   >
     <IconeMaterial nome="info" class="!size-5 shrink-0" />
     <p>
-      <strong>{{ nomeDoMes(mes) }} é uma previsão.</strong> Inclui as contas fixas que ainda serão
-      lançadas, e os valores podem mudar. O que está marcado como "Previsto" não pode ser editado,
+      <strong>{{ nomeDoMes(mes) }} é uma previsão.</strong> Inclui as contas fixas e as parcelas
+      do cartão que ainda serão lançadas, e os valores podem mudar. O que está marcado como "Previsto" não pode ser editado,
       excluído nem pago.
     </p>
   </div>

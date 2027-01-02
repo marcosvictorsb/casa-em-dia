@@ -126,6 +126,7 @@ describe.each([
       valor: 123456,
       divisao: { tipo: meu },
       jaImportado: false,
+      parcelaPrevista: null,
     })
     expect(await banco.lancamento.count()).toBe(0)
     expect(await banco.percentual.count()).toBe(0)

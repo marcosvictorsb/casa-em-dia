@@ -36,6 +36,11 @@ const itens = defineModel<ItemEmRevisao[]>({ required: true })
 
 type Tipo = DivisaoSugerida['tipo']
 
+const AVISOS_DA_PARCELA = {
+  confirmada: 'Já prevista: mesma categoria e divisão',
+  emDuvida: 'Parecida com mais de uma compra: confira a divisão',
+}
+
 const ela = computed(() => outraPessoa(props.eu))
 const opcoes = computed<{ tipo: Tipo; rotulo: string; icone: NomeDoIcone }[]>(() => [
   { tipo: tipoSoDe(props.eu), rotulo: 'Só meu', icone: 'lock' },
@@ -256,6 +261,17 @@ const chip =
                       Estorno ou crédito
                     </span>
                   </span>
+                  <span
+                    v-if="item.parcelaPrevista && !item.jaImportado"
+                    class="parcela-prevista mt-0.5 flex items-start gap-1 text-xs"
+                    :class="item.parcelaPrevista === 'emDuvida' ? 'text-aviso-texto' : 'text-texto-suave'"
+                  >
+                    <IconeMaterial
+                      :nome="item.parcelaPrevista === 'emDuvida' ? 'info' : 'event_repeat'"
+                      class="!size-3.5 shrink-0"
+                    />
+                    {{ AVISOS_DA_PARCELA[item.parcelaPrevista] }}
+                  </span>
                 </td>
                 <td
                   role="cell"
@@ -308,6 +324,10 @@ const chip =
                         {{ opcao.rotulo }}
                       </label>
                     </div>
+                    <!-- Só vem de uma parcela prevista: nenhuma das opções fica marcada -->
+                    <p v-if="item.divisao.tipo === 'personalizado'" class="personalizada mt-1 text-xs">
+                      Valor personalizado
+                    </p>
                   </fieldset>
                 </td>
               </tr>

@@ -15,6 +15,7 @@ const item = (chave: string, dados: Partial<ItemDaPrevia> = {}): ItemDaPrevia =>
   valor: 10000,
   divisao: { tipo: 'soDono' },
   jaImportado: false,
+  parcelaPrevista: null,
   ...dados,
 })
 
@@ -108,6 +109,35 @@ describe('PaginaImportarFatura', () => {
 
     await linhas(tela)[2]!.get('.incluir').setValue(false)
     expect(texto(tela, '.parte-dono')).toBe('R$ 125,00')
+  })
+
+  it('avisa a parcela já prevista e a que está em dúvida', async () => {
+    const parcela = { numero: 5, total: 10 }
+    const personalizado = { tipo: 'personalizado' as const, parteDono: 4000, parteOutra: 6000 }
+    const api = simularApi({
+      ...base(),
+      'POST /api/importacoes/previa': previa([
+        item('a', { parcela, divisao: { tipo: 'meio' }, parcelaPrevista: 'confirmada' }),
+        item('b', { parcela, parcelaPrevista: 'emDuvida' }),
+        item('c'),
+        item('d', { parcela, divisao: personalizado, parcelaPrevista: 'confirmada' }),
+        item('e', { parcela, jaImportado: true, parcelaPrevista: 'confirmada' }),
+      ]),
+    })
+    const { tela } = await abrir('/importar-fatura')
+    await revisar(tela)
+    const aviso = (i: number) => linhas(tela)[i]!.find('.parcela-prevista')
+
+    expect(aviso(0).text()).toBe('Já prevista: mesma categoria e divisão')
+    expect(marcada(tela, 0)).toBe('meio')
+    expect(aviso(1).text()).toBe('Parecida com mais de uma compra: confira a divisão')
+    expect(aviso(2).exists()).toBe(false)
+    expect(aviso(4).exists()).toBe(false)
+    expect(linhas(tela)[3]!.get('.personalizada').text()).toBe('Valor personalizado')
+
+    await tela.get('.confirmar').trigger('click')
+    await flushPromises()
+    expect(corpoDe(api, '/api/importacoes').itens[3].divisao).toEqual(personalizado)
   })
 
   it('muda a divisão por item e em massa, sem tocar no travado', async () => {

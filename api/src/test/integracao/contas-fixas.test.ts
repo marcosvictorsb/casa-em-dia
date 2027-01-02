@@ -195,6 +195,7 @@ describe.each([
         contaFixa: true,
         previsto: false,
         podeEditar: false,
+        parcela: null,
         podeVirarContaFixa: false,
       },
     ])
@@ -454,6 +455,7 @@ describe.each([
             contaFixa: true,
             previsto: true,
             podeEditar: false,
+            parcela: null,
             podeVirarContaFixa: false,
           },
         ],

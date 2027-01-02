@@ -26,4 +26,15 @@ export {
   type ItemDaFatura,
   type Parcela,
 } from './fatura'
+export {
+  ajustarDivisao,
+  conciliarParcelas,
+  planejarProjecoes,
+  projetarParcelas,
+  TOLERANCIA_DA_PARCELA_EM_CENTAVOS,
+  type Conciliacao,
+  type ParcelaComparavel,
+  type ParcelaPrevista,
+  type ProjecaoAmbigua,
+} from './parcelas'
 export { sugerirDivisao, type DivisaoSugerida, type MarcacaoAnterior } from './sugestao'

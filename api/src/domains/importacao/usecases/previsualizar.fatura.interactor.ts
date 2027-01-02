@@ -4,6 +4,7 @@ import type {
   PrevisualizarFaturaInteractorDependencies,
 } from '@domains/importacao/interfaces'
 import { previsualizarFaturaSchema } from '@domains/importacao/schemas'
+import { ParcelaEntity } from '@domains/lancamentos/entity'
 import { chaveDaLoja, sugerirDivisao } from '@financeiro/dominio'
 import type { HttpResponse } from '@protocols/http'
 import { pessoaDoPapel } from '@shared/pessoa'
@@ -26,26 +27,31 @@ export class PrevisualizarFaturaInteractor {
 
     const importadas = await importacoes.chavesImportadas(usuario, [...fatura.itens.keys()])
     const historico = FaturaEntity.historicoPorLoja(await importacoes.historico(usuario))
+    const previstas = ParcelaEntity.prever(await importacoes.parcelados(usuario))
+    const conferencias = FaturaEntity.conferirParcelas(fatura, importadas, previstas)
     const eu = pessoaDoPapel(usuario.papel)
     const percentualDono = await percentuais.doMes(usuario, mes)
     return presenter.ok({
       mes,
       percentualDono,
       ignorados: fatura.ignorados,
-      itens: [...fatura.itens].map(([chave, item]) => ({
-        chave,
-        data: item.data,
-        descricao: item.descricao,
-        categoria: item.categoria,
-        parcela: item.parcela,
-        valor: item.valor,
-        divisao: sugerirDivisao(
-          item.descricao,
-          historico.get(chaveDaLoja(item.descricao)) ?? [],
-          eu,
-        ),
-        jaImportado: importadas.has(chave),
-      })),
+      itens: [...fatura.itens].map(([chave, item]) => {
+        const conferencia = conferencias.get(chave)
+        const confirmada = conferencia?.parcelaPrevista === 'confirmada' ? conferencia : null
+        return {
+          chave,
+          data: item.data,
+          descricao: item.descricao,
+          categoria: confirmada?.categoria ?? item.categoria,
+          parcela: item.parcela,
+          valor: item.valor,
+          divisao:
+            confirmada?.divisao ??
+            sugerirDivisao(item.descricao, historico.get(chaveDaLoja(item.descricao)) ?? [], eu),
+          jaImportado: importadas.has(chave),
+          parcelaPrevista: conferencia?.parcelaPrevista ?? null,
+        }
+      }),
     })
   }
 }

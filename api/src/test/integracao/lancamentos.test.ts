@@ -115,10 +115,10 @@ describe.each([
     }
     expect(resposta.body).toEqual({ ...esperado, podeEditar: true })
     expect((await listar(eu)).lancamentos).toEqual([
-      { ...esperado, podeEditar: true, podeVirarContaFixa: true },
+      { ...esperado, parcela: null, podeEditar: true, podeVirarContaFixa: true },
     ])
     expect((await listar(ela)).lancamentos).toEqual([
-      { ...esperado, podeEditar: false, podeVirarContaFixa: false },
+      { ...esperado, parcela: null, podeEditar: false, podeVirarContaFixa: false },
     ])
   })
 

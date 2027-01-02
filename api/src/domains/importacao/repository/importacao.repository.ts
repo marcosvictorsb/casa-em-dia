@@ -20,6 +20,15 @@ export class ImportacaoRepository implements IImportacaoRepository {
     return new Set(achados.map((lancamento) => lancamento.chaveImportacao!))
   }
 
+  /** As parcelas que a própria pessoa paga: é a fatura dela, e ela sempre as vê. */
+  async parcelados({ id, casaId }: UsuarioLogado) {
+    return this.banco.lancamento.findMany({
+      where: { casaId, pagoPorId: id, parcelaNumero: { not: null } },
+      include: { pagoPor: { select: { papel: true } } },
+      orderBy: { id: 'asc' },
+    })
+  }
+
   /** Só os lançamentos que a pessoa pode ver. */
   async historico(usuario: UsuarioLogado) {
     return this.banco.lancamento.findMany({
