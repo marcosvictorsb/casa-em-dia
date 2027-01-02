@@ -2,6 +2,13 @@
 
 Escrito pelo `npm run publicar`, a partir das mensagens dos commits.
 
+## 1.3.0 (01/01/2027)
+
+### Novidades
+
+- sobra prevista com o último salário informado
+- vincular item da fatura à conta fixa
+
 ## 1.2.0 (01/01/2027)
 
 ### Novidades
