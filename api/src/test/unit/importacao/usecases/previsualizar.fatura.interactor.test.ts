@@ -3,7 +3,7 @@ import { PrevisualizarFaturaInteractor } from '@domains/importacao/usecases'
 import { Presenter } from '@protocols/presenter'
 import { dono, outra } from '../../../apoio/usuarios.mock'
 import { PercentualRepositoryMock } from '../../percentual/mocks/percentual.repository.mock'
-import { ImportacaoRepositoryMock, TEXTO } from '../mocks/importacao.repository.mock'
+import { conta, ImportacaoRepositoryMock, TEXTO } from '../mocks/importacao.repository.mock'
 
 function montar() {
   const importacoes = new ImportacaoRepositoryMock()
@@ -51,6 +51,24 @@ describe.each([
       },
     ])
     expect(await interactor.execute({ usuario: eu, corpo })).toEqual(primeira)
+  })
+
+  it('sugere só a conta da própria pessoa, e não em item já importado', async () => {
+    const { interactor, importacoes } = montar()
+    importacoes.contasDe.set(ela.id, [conta()])
+    const sem = await interactor.execute({ usuario: eu, corpo })
+    expect(sem.body).toMatchObject({ contasDoMes: [], itens: [{ contaFixaSugerida: null }] })
+
+    importacoes.contasDe.set(eu.id, [conta()])
+    const com = await interactor.execute({ usuario: eu, corpo })
+    expect(com.body).toMatchObject({
+      contasDoMes: [{ id: 7, descricao: 'Mercado ficticio', valor: 9000 }],
+      itens: [{ contaFixaSugerida: 7 }],
+    })
+    const { chave } = (com.body as { itens: { chave: string }[] }).itens[0]!
+    importacoes.gravados.push({ chave, usuarioId: eu.id } as never)
+    const depois = await interactor.execute({ usuario: eu, corpo })
+    expect(depois.body).toMatchObject({ itens: [{ contaFixaSugerida: null }] })
   })
 
   it('recusa corpo e arquivo inválidos', async () => {

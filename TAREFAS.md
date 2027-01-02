@@ -3,11 +3,9 @@
 Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
 ## Fila de execução
-1. 9 Vincular a fatura às contas fixas
-2. 10.1 Avisos de vencimento
-3. 10.2 Limite por categoria
-4. 10.3 Gráficos
-5. 11 Sobra prevista com o último salário informado
+1. 10.1 Avisos de vencimento
+2. 10.2 Limite por categoria
+3. 10.3 Gráficos
 
 ## Fase 1: Base
 - [x] **1. Estrutura do projeto** (sessão principal): Git, `.gitignore`, npm workspaces, Express, Vue, TypeScript, Tailwind e Vitest.
@@ -38,7 +36,7 @@ Status: `[ ]` a fazer, `[~]` em andamento, `[x]` pronta.
 
 - [x] **7. Importar CSV do Inter.** Depende de um CSV real para validar as colunas.
 - [x] **8. Parcelas futuras**, sem duplicar em nova importação.
-- [ ] **9. Vincular itens da fatura às contas fixas.**
+- [x] **9. Vincular itens da fatura às contas fixas.**
   Fase pronta quando: a fatura de exemplo soma R$ 1.000,00, com R$ 200,00 da outra pessoa.
 
 ## Fase 3: Acompanhamento
@@ -48,7 +46,7 @@ Detalhes em `docs/TAREFA_10.md`.
 - [ ] **10.3 Gráficos**, na tela Acompanhamento.
 
 ## Ajustes e publicação
-- [ ] **11. Sobra prevista com o último salário informado**, com aviso na tela.
+- [x] **11. Sobra prevista com o último salário informado**, com aviso na tela.
 - [x] **12. Publicar o app.** Ver `docs/PUBLICACAO.md`.
 - [x] **12.1 Atualização automática** (`banco`): um push na `main` do GitHub avisa a API, e o servidor faz backup, compila e sobe a versão nova.
   Pronto quando: um push na `main` aparece publicado sem ninguém entrar no servidor.

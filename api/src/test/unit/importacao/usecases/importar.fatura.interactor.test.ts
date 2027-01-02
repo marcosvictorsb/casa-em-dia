@@ -5,7 +5,7 @@ import { ImportarFaturaInteractor } from '@domains/importacao/usecases'
 import { Presenter } from '@protocols/presenter'
 import { dono, outra } from '../../../apoio/usuarios.mock'
 import { PercentualRepositoryMock } from '../../percentual/mocks/percentual.repository.mock'
-import { ImportacaoRepositoryMock, TEXTO } from '../mocks/importacao.repository.mock'
+import { conta, ImportacaoRepositoryMock, TEXTO } from '../mocks/importacao.repository.mock'
 
 function montar() {
   const importacoes = new ImportacaoRepositoryMock()
@@ -43,11 +43,11 @@ describe.each([
     const { interactor, importacoes, casasTravadas } = montar()
     expect(await interactor.execute({ usuario: eu, corpo: corpo() })).toEqual({
       status: 201,
-      body: { mes: '2026-12', importados: 1, jaImportados: 0 },
+      body: { mes: '2026-12', importados: 1, jaImportados: 0, vinculados: 0 },
     })
     expect(await interactor.execute({ usuario: eu, corpo: corpo() })).toEqual({
       status: 201,
-      body: { mes: '2026-12', importados: 0, jaImportados: 1 },
+      body: { mes: '2026-12', importados: 0, jaImportados: 1, vinculados: 0 },
     })
     expect(importacoes.gravados).toMatchObject([{ usuarioId: eu.id, divisao: { tipo: meu } }])
     expect(casasTravadas).toEqual([eu.casaId, eu.casaId])
@@ -85,5 +85,31 @@ describe.each([
       expect(resposta).toMatchObject({ status: 400, body: { campos: ['itens'] } })
     }
     expect(casasTravadas).toEqual([])
+  })
+
+  it('vincula à conta da própria pessoa, com a divisão dela, uma vez só', async () => {
+    const { interactor, importacoes } = montar()
+    importacoes.contasDe.set(eu.id, [conta()])
+    const pedido = corpo([{ chave, incluir: true, contaFixaId: 7, divisao: { tipo: meu } }])
+    expect(await interactor.execute({ usuario: eu, corpo: pedido })).toMatchObject({
+      status: 201,
+      body: { importados: 1, jaImportados: 0, vinculados: 1 },
+    })
+    expect(importacoes.vinculados).toMatchObject([{ divisao: { tipo: 'meio' }, conta: { id: 7 } }])
+    expect(await interactor.execute({ usuario: eu, corpo: pedido })).toMatchObject({
+      status: 201,
+      body: { importados: 0, jaImportados: 1, vinculados: 0 },
+    })
+  })
+
+  it('recusa a conta da outra pessoa', async () => {
+    const { interactor, importacoes } = montar()
+    importacoes.contasDe.set(ela.id, [conta()])
+    const resposta = await interactor.execute({
+      usuario: eu,
+      corpo: corpo([{ chave, incluir: true, contaFixaId: 7 }]),
+    })
+    expect(resposta).toMatchObject({ status: 400, body: { campos: ['itens'] } })
+    expect(importacoes.gravados).toEqual([])
   })
 })

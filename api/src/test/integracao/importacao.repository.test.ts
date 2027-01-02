@@ -92,4 +92,39 @@ describe.each([
     await importacoes.gravar(casa[ela], MES, [item(meu)])
     expect(await banco.lancamento.count()).toBe(2)
   })
+
+  it('só oferece e vincula as contas que a própria pessoa paga', async () => {
+    const [casa, vizinha] = [casas[0]!, casas[1]!]
+    const { id } = await banco.contaFixa.create({
+      data: {
+        casaId: casa[eu].casaId,
+        pagoPorId: casa[eu].id,
+        descricao: 'Conta ficticia',
+        categoria: 'Serviços',
+        formaPagamento: 'PIX',
+        valorCentavos: 900,
+        divisao: 'MEIO',
+        diaVencimento: 5,
+        mesInicio: MES,
+      },
+    })
+    const [conta] = await importacoes.contasDoMes(casa[eu], MES)
+    expect(conta).toMatchObject({ id, lancamentoId: null, valor: 900, descricaoNaFatura: null })
+    for (const alheio of [casa[ela], vizinha[eu], vizinha[ela]]) {
+      expect(await importacoes.contasDoMes(alheio, MES)).toEqual([])
+    }
+    // Antes do início não é candidata
+    expect(await importacoes.contasDoMes(casa[eu], '2026-11')).toEqual([])
+
+    const vinculado = { ...item(meu), conta: conta! }
+    await importacoes.vincular(casa[eu], MES, [vinculado])
+    expect(await banco.lancamento.findMany()).toMatchObject([
+      { contaFixaId: id, pagoPorId: casa[eu].id, descricaoNaFatura: 'LOJA INVENTADA' },
+    ])
+    expect(await banco.contaFixaMes.count()).toBe(1)
+    expect(await importacoes.contasDoMes(casa[eu], MES)).toEqual([])
+    expect(await importacoes.contasDoMes(casa[eu], '2027-01')).toMatchObject([
+      { id, descricaoNaFatura: 'LOJA INVENTADA' },
+    ])
+  })
 })

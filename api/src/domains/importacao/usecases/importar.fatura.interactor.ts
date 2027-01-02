@@ -3,11 +3,13 @@ import type {
   ImportarFaturaInteractorDependencies,
   InputImportarFatura,
   ItemImportado,
+  ItemVinculado,
 } from '@domains/importacao/interfaces'
 import { importarFaturaSchema } from '@domains/importacao/schemas'
 import { ParcelaEntity } from '@domains/lancamentos/entity'
-import { dividir, type Divisao } from '@financeiro/dominio'
+import { ajustarDivisao, dividir, podeSerContaFixa, type Divisao } from '@financeiro/dominio'
 import type { HttpResponse } from '@protocols/http'
+import { paraDivisao } from '@shared/gasto/divisao'
 import { camposComErro } from '@shared/validacao'
 
 const NAO_CONFERE = 'A revisão não confere com o arquivo. Envie o arquivo de novo'
@@ -36,10 +38,20 @@ export class ImportarFaturaInteractor {
 
     const percentualDono = await percentuais.doMes(usuario, mes)
     const soMeu: Divisao = { tipo: usuario.papel === 'DONO' ? 'soDono' : 'soOutra' }
-    const escolhidos: ItemImportado[] = []
-    for (const { chave, incluir, divisao = soMeu } of itens) {
+    const escolhidos: (ItemImportado & { contaFixaId?: number })[] = []
+    const contasEscolhidas = new Set<number>()
+    for (const { chave, incluir, divisao = soMeu, contaFixaId } of itens) {
       if (!incluir) continue
       const item = fatura.itens.get(chave)!
+      if (contaFixaId !== undefined) {
+        if (!podeSerContaFixa(item) || contasEscolhidas.has(contaFixaId)) {
+          return presenter.badRequest(NAO_CONFERE, ['itens'])
+        }
+        contasEscolhidas.add(contaFixaId)
+        // A divisão é a da conta, lida dentro da transação
+        escolhidos.push({ chave, item, divisao: soMeu, contaFixaId })
+        continue
+      }
       try {
         dividir(item.valor, divisao, percentualDono)
       } catch (erro) {
@@ -56,6 +68,25 @@ export class ImportarFaturaInteractor {
         ...fatura.itens.keys(),
       ])
       const novos = escolhidos.filter(({ chave }) => !importadas.has(chave))
+
+      // Tudo é conferido antes da primeira gravação: a recusa não desfaz nada
+      const avulsos: ItemImportado[] = []
+      const vinculados: ItemVinculado[] = []
+      const contaIds = novos.flatMap(({ contaFixaId }) => contaFixaId ?? [])
+      await repositorios.importacoes.travarContas(usuario, mes, contaIds)
+      const contas =
+        contaIds.length > 0 ? await repositorios.importacoes.contasDoMes(usuario, mes) : []
+      for (const { contaFixaId, ...novo } of novos) {
+        if (contaFixaId === undefined) {
+          avulsos.push(novo)
+          continue
+        }
+        const conta = contas.find(({ id }) => id === contaFixaId)
+        if (!conta) return null
+        const divisao = ajustarDivisao(paraDivisao(conta), novo.item.valor)
+        vinculados.push({ ...novo, divisao, conta })
+      }
+
       if (novos.length > 0) {
         const doMes = await repositorios.percentuais.doMes(usuario, mes)
         await repositorios.percentuais.fixar(usuario, mes, doMes)
@@ -68,15 +99,21 @@ export class ImportarFaturaInteractor {
         await repositorios.importacoes.gravar(
           usuario,
           mes,
-          novos.map((novo) => {
+          avulsos.map((novo) => {
             const conferencia = conferencias.get(novo.chave)
             if (conferencia?.parcelaPrevista !== 'confirmada') return novo
             return { ...novo, item: { ...novo.item, categoria: conferencia.categoria } }
           }),
         )
+        await repositorios.importacoes.vincular(usuario, mes, vinculados)
       }
-      return { importados: novos.length, jaImportados: escolhidos.length - novos.length }
+      return {
+        importados: novos.length,
+        jaImportados: escolhidos.length - novos.length,
+        vinculados: vinculados.length,
+      }
     })
+    if (!resultado) return presenter.badRequest(NAO_CONFERE, ['itens'])
     return presenter.created({ mes, ...resultado })
   }
 }

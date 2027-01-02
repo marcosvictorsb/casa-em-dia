@@ -127,6 +127,7 @@ describe.each([
       divisao: { tipo: meu },
       jaImportado: false,
       parcelaPrevista: null,
+      contaFixaSugerida: null,
     })
     expect(await banco.lancamento.count()).toBe(0)
     expect(await banco.percentual.count()).toBe(0)
@@ -136,7 +137,7 @@ describe.each([
     const { itens } = await previa(eu)
     const resposta = await confirmar(eu, todos(itens))
     expect(resposta.status).toBe(201)
-    expect(resposta.body).toEqual({ mes: MES, importados: 4, jaImportados: 0 })
+    expect(resposta.body).toEqual({ mes: MES, importados: 4, jaImportados: 0, vinculados: 0 })
     const meus = await listar(eu)
     expect(meus).toHaveLength(4)
     expect(meus[0]).toMatchObject({

@@ -494,13 +494,18 @@ try {
           mes: '2026-12',
           percentualDono: 7000,
           ignorados: 0,
+          contasDoMes: [
+            { id: 1, descricao: 'YouTube Premium', valor: 4190 },
+            { id: 2, descricao: 'Internet', valor: 10000 },
+          ],
           itens: dominio.lerFaturaInter(csv).map((item, i) => ({
             ...item,
             divisao: { tipo: i === 0 ? 'proporcional' : 'soDono' },
             jaImportado: item.descricao === 'FARMACIA FICTICIA',
+            contaFixaSugerida: item.descricao === 'YOUTUBE PREMIUM' ? 1 : null,
           })),
         },
-        '/api/importacoes': { mes: '2026-12', importados: 3, jaImportados: 0 },
+        '/api/importacoes': { mes: '2026-12', importados: 4, jaImportados: 1, vinculados: 1 },
       }
       const fatura = await abrir('/importar-fatura', { extras: importacao })
       await fatura.setInputFiles('input[type="file"]', {
@@ -511,8 +516,6 @@ try {
       await salvar(fatura, 'importar-fatura-envio')
       await fatura.getByRole('button', { name: 'Continuar para revisão' }).click()
       await fatura.waitForSelector('tbody tr')
-      // A linha inteira do YouTube sai da importação, como o aviso pede
-      await fatura.getByLabel('Importar YOUTUBE PREMIUM').uncheck()
       await fatura.getByLabel('Selecionar SUPERMERCADO FICTICIO').check()
       await salvar(fatura, 'importar-fatura-revisao', {})
       await salvar(fatura, 'importar-fatura-revisao-inteira')
@@ -535,7 +538,12 @@ try {
             ...importacao['/api/importacoes/previa'],
             itens: dominio
               .lerFaturaInter(grande)
-              .map((item) => ({ ...item, divisao: { tipo: 'soDono' }, jaImportado: false })),
+              .map((item) => ({
+                ...item,
+                divisao: { tipo: 'soDono' },
+                jaImportado: false,
+                contaFixaSugerida: null,
+              })),
           },
         },
       })

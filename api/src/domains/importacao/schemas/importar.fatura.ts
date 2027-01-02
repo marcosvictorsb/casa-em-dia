@@ -9,6 +9,8 @@ export const importarFaturaSchema = previsualizarFaturaSchema.extend({
       chave: z.string(),
       incluir: z.boolean(),
       divisao: camposDoGasto.divisao.optional(),
+      /** Conta fixa que este item paga. Com ela, a divisão enviada não vale. */
+      contaFixaId: z.number().int().optional(),
     }),
   ),
 })

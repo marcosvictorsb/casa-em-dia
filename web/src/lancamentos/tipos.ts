@@ -152,6 +152,14 @@ export interface ItemDaPrevia extends Omit<ItemDaFatura, 'chave'> {
   parcelaPrevista: 'confirmada' | 'emDuvida' | null
   /** Já veio em uma importação anterior: não entra de novo. */
   jaImportado: boolean
+  contaFixaSugerida: number | null
+}
+
+/** Conta fixa do mês que um item da fatura pode representar. */
+export interface ContaDoMes {
+  id: number
+  descricao: string
+  valor: number
 }
 
 export interface PreviaDaFatura {
@@ -159,6 +167,7 @@ export interface PreviaDaFatura {
   percentualDono: number
   /** Itens de valor zero, que ficam de fora. */
   ignorados: number
+  contasDoMes: ContaDoMes[]
   itens: ItemDaPrevia[]
 }
 
@@ -167,10 +176,14 @@ export interface ItemEmRevisao extends ItemDaPrevia {
   incluir: boolean
   /** Marcado para receber uma ação em massa. */
   selecionado: boolean
+  /** Conta fixa escolhida, ou nulo se é um gasto à parte. */
+  contaFixaId: number | null
 }
 
 export interface ResultadoDaImportacao {
   mes: string
   importados: number
   jaImportados: number
+  /** Já contados em `importados`. */
+  vinculados: number
 }

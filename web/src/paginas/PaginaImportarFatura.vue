@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ehPagamentoDeFatura } from '@financeiro/dominio'
+import { ehPagamentoDeFatura, podeSerContaFixa } from '@financeiro/dominio'
 import type { ErroDaApi } from '../api'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, shallowRef } from 'vue'
@@ -17,6 +17,7 @@ import type {
   PreviaDaFatura,
   ResultadoDaImportacao,
 } from '../lancamentos/tipos'
+import { contaVinculada } from '../lancamentos/vinculo'
 import { useCasa } from '../stores/casa'
 import { useSessao } from '../stores/sessao'
 
@@ -107,6 +108,12 @@ async function revisar() {
       ...item,
       incluir: !item.jaImportado && !ehPagamentoDeFatura(item),
       selecionado: false,
+      contaFixaId:
+        !item.jaImportado &&
+        podeSerContaFixa(item) &&
+        resposta.contasDoMes.some((conta) => conta.id === item.contaFixaSugerida)
+          ? item.contaFixaSugerida
+          : null,
     }))
     casa.percentualDono = resposta.percentualDono
     previa.value = resposta
@@ -127,7 +134,11 @@ async function confirmar() {
       corpo: {
         mes: previa.value.mes,
         texto: texto.value,
-        itens: itens.value.map(({ chave, incluir, divisao }) => ({ chave, incluir, divisao })),
+        itens: itens.value.map((item) => {
+          const { chave, incluir, divisao } = item
+          const contaFixaId = contaVinculada(item)
+          return { chave, incluir, divisao, ...(contaFixaId !== null && { contaFixaId }) }
+        }),
       },
     })
     descartar()
@@ -226,6 +237,7 @@ const passos = computed(() => [
     v-model="itens"
     :percentual-dono="previa.percentualDono"
     :ignorados="previa.ignorados"
+    :contas="previa.contasDoMes"
     :eu="eu"
     :membros="membros"
     :enviando="enviando"
@@ -245,6 +257,15 @@ const passos = computed(() => [
           }}
         </h2>
         <p class="mt-1 text-sm text-texto-suave">Fatura de {{ tituloDoMes(resultado.mes) }}.</p>
+        <p v-if="resultado.vinculados" class="vinculados mt-1 text-sm text-texto-suave">
+          {{
+            plural(
+              resultado.vinculados,
+              'item foi vinculado a uma conta fixa e não conta duas vezes',
+              'itens foram vinculados a contas fixas e não contam duas vezes',
+            )
+          }}.
+        </p>
         <p v-if="resultado.jaImportados" class="mt-1 text-sm text-texto-suave">
           {{
             plural(

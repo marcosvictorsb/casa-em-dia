@@ -182,6 +182,8 @@ model Lancamento {
   importadoPorId     Int?           @map("importado_por_id")
   /// SHA-256 da chave do item na fatura, para não importar duas vezes
   chaveImportacao    String?        @map("chave_importacao") @db.Char(64)
+  /// Nome que veio na fatura, quando o item foi vinculado a uma conta fixa
+  descricaoNaFatura  String?        @map("descricao_na_fatura") @db.VarChar(200)
   parcelaNumero      Int?           @map("parcela_numero")
   parcelaTotal       Int?           @map("parcela_total")
 

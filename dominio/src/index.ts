@@ -38,3 +38,9 @@ export {
   type ProjecaoAmbigua,
 } from './parcelas'
 export { sugerirDivisao, type DivisaoSugerida, type MarcacaoAnterior } from './sugestao'
+export {
+  podeSerContaFixa,
+  sugerirContasFixas,
+  type ContaVinculavel,
+  type ItemVinculavel,
+} from './vinculo'

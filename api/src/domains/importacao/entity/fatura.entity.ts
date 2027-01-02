@@ -5,6 +5,8 @@ import {
   conciliarParcelas,
   ErroDaFatura,
   lerFaturaInter,
+  sugerirContasFixas,
+  type ContaVinculavel,
   type Divisao,
   type ItemDaFatura,
   type MarcacaoAnterior,
@@ -29,6 +31,16 @@ export interface Fatura {
 export type Conferencia =
   | { parcelaPrevista: 'confirmada'; divisao: Divisao; categoria: string }
   | { parcelaPrevista: 'emDuvida' }
+
+/** Conta fixa de quem importa que a fatura do mês ainda pode pagar. */
+export interface ContaDoMes extends ContaVinculavel {
+  /** Nulo quando o mês da conta ainda não foi gerado. */
+  lancamentoId: number | null
+  categoria: string
+  divisao: TipoDivisao
+  parteDonoCentavos: number | null
+  parteOutraCentavos: number | null
+}
 
 /** O que a sugestão de divisão precisa de um lançamento já gravado. */
 export interface LancamentoDoHistorico {
@@ -97,6 +109,16 @@ export class FaturaEntity {
       }
     }
     return conferencias
+  }
+
+  /** A conta fixa sugerida para cada item ainda não importado, pela chave. */
+  static sugerirContas({ itens }: Fatura, importadas: Set<string>, contas: ContaDoMes[]) {
+    const novos = [...itens].filter(([chave]) => !importadas.has(chave))
+    const sugestoes = sugerirContasFixas(
+      novos.map(([, item]) => item),
+      contas,
+    )
+    return new Map(novos.map(([chave], posicao) => [chave, sugestoes[posicao]!]))
   }
 
   /** Como cada loja já foi marcada. */

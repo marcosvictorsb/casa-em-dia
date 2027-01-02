@@ -16,6 +16,7 @@ const item = (chave: string, dados: Partial<ItemDaPrevia> = {}): ItemDaPrevia =>
   divisao: { tipo: 'soDono' },
   jaImportado: false,
   parcelaPrevista: null,
+  contaFixaSugerida: null,
   ...dados,
 })
 
@@ -26,8 +27,10 @@ const ITENS = [
   item('d', { valor: 7000, jaImportado: true }),
 ]
 
-const previa = (itens = ITENS) => () =>
-  json({ mes: '2026-12', percentualDono: 7000, ignorados: 0, itens })
+const previa =
+  (itens = ITENS, contasDoMes: { id: number; descricao: string; valor: number }[] = []) =>
+  () =>
+    json({ mes: '2026-12', percentualDono: 7000, ignorados: 0, contasDoMes, itens })
 
 const base = (quem = usuario) => ({
   'GET /api/eu': () => json(quem),
@@ -37,7 +40,7 @@ const base = (quem = usuario) => ({
       { nome: 'Alex', pessoa: 'outra' },
     ]),
   'POST /api/importacoes/previa': previa(),
-  'POST /api/importacoes': () => json({ mes: '2026-12', importados: 3, jaImportados: 0 }, 201),
+  'POST /api/importacoes': () => json({ mes: '2026-12', importados: 3, jaImportados: 0, vinculados: 0 }, 201),
 })
 
 type Tela = Awaited<ReturnType<typeof abrir>>['tela']
@@ -100,7 +103,7 @@ describe('PaginaImportarFatura', () => {
     expect(linhas(tela)[3]!.findAll('input[type="radio"]')).toHaveLength(0)
     expect(linhas(tela)[1]!.text()).toContain('4/10')
     expect(linhas(tela)[2]!.text()).toContain('Estorno ou crédito')
-    expect(tela.get('.aviso-conta-fixa').text()).toContain('YouTube')
+    expect(tela.get('.aviso-conta-fixa').text()).toContain('Não há conta fixa deste mês')
     // 100,00 só do Rafa + 50,01 meio a meio - 20,00 de estorno
     expect(texto(tela, '.parte-dono')).toBe('R$ 105,00')
     expect(texto(tela, '.parte-outra')).toBe('R$ 25,01')
@@ -244,7 +247,7 @@ describe('PaginaImportarFatura', () => {
   it('mostra o resultado e abre os lançamentos do mês importado', async () => {
     simularApi({
       ...base(),
-      'POST /api/importacoes': () => json({ mes: '2027-01', importados: 1, jaImportados: 2 }, 201),
+      'POST /api/importacoes': () => json({ mes: '2027-01', importados: 1, jaImportados: 2, vinculados: 0 }, 201),
     })
     const { tela, router } = await abrir('/importar-fatura')
     await revisar(tela)
@@ -339,5 +342,125 @@ describe('PaginaImportarFatura', () => {
     await tela.get('.tentar').trigger('click')
     await flushPromises()
     expect(tela.find('input[type="file"]').exists()).toBe(true)
+  })
+
+  describe('vínculo com conta fixa', () => {
+    const CONTAS = [
+      { id: 1, descricao: 'Internet', valor: 9000 },
+      { id: 2, descricao: 'YouTube', valor: 2590 },
+    ]
+    const comContas = (extras: Parameters<typeof simularApi>[0] = {}) =>
+      simularApi({
+        ...base(),
+        'POST /api/importacoes/previa': previa(
+          [
+            item('a', { contaFixaSugerida: 1 }),
+            item('b', { valor: 5000 }),
+            item('c', { valor: -2000 }),
+            item('d', { parcela: { numero: 1, total: 3 } }),
+            item('e', { jaImportado: true }),
+          ],
+          CONTAS,
+        ),
+        ...extras,
+      })
+    const lista = (tela: Tela, i: number) => linhas(tela)[i]!.get<HTMLSelectElement>('select')
+    const opcao = (tela: Tela, i: number, id: number) =>
+      lista(tela, i).get<HTMLOptionElement>(`option[value="${id}"]`).element
+    const confirmar = async (tela: Tela) => {
+      await tela.get('.confirmar').trigger('click')
+      await flushPromises()
+    }
+
+    it('vem com a sugestão marcada, sem divisão, e envia a conta', async () => {
+      const api = comContas({
+        'POST /api/importacoes': () =>
+          json({ mes: '2026-12', importados: 4, jaImportados: 1, vinculados: 1 }, 201),
+      })
+      const { tela } = await abrir('/importar-fatura')
+      await revisar(tela)
+
+      expect(linhas(tela)[0]!.get('.pergunta').text()).toBe('É a conta fixa Internet?')
+      expect(lista(tela, 0).element.value).toBe('1')
+      expect(linhas(tela)[0]!.find('fieldset').exists()).toBe(false)
+      expect(texto(tela, '.da-conta')).toContain('Divisão e categoria da conta fixa')
+      expect(texto(tela, '.da-conta')).toContain('Valor da conta: R$ 90,00 · na fatura: R$ 100,00')
+      // Só b, c e d: 50,00 - 20,00 + 100,00
+      expect(texto(tela, '.parte-dono')).toBe('R$ 130,00')
+      expect(texto(tela, '.fora-das-partes')).toContain('1 item de conta fixa (R$ 100,00)')
+      expect(texto(tela, '.total')).toContain('4 itens, R$ 230,00')
+
+      await confirmar(tela)
+      const { itens } = corpoDe(api, '/api/importacoes')
+      expect(itens[0].contaFixaId).toBe(1)
+      expect(itens.slice(1).some((i: object) => 'contaFixaId' in i)).toBe(false)
+      expect(texto(tela, '.vinculados')).toContain('1 item foi vinculado a uma conta fixa')
+    })
+
+    it('oferece a escolha só nos elegíveis, sem repetir a conta', async () => {
+      comContas()
+      const { tela } = await abrir('/importar-fatura')
+      await revisar(tela)
+
+      expect([1, 2, 3, 4].map((i) => linhas(tela)[i]!.find('.abrir-vinculo').exists())).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ])
+      expect(linhas(tela)[1]!.find('select').exists()).toBe(false)
+      await linhas(tela)[1]!.get('.abrir-vinculo').trigger('click')
+      expect(opcao(tela, 1, 1).disabled).toBe(true)
+      await lista(tela, 1).setValue('2')
+      expect(opcao(tela, 0, 2).disabled).toBe(true)
+      expect(linhas(tela)[1]!.find('fieldset').exists()).toBe(false)
+    })
+
+    it('volta a ser gasto à parte, e a ação em massa pula os vinculados', async () => {
+      const api = comContas()
+      const { tela } = await abrir('/importar-fatura')
+      await revisar(tela)
+      const emMassa = async () => {
+        await tela.get('.selecionar-todos').setValue(true)
+        await tela
+          .findAll('.em-massa button')
+          .find((b) => b.text() === '50/50')!
+          .trigger('click')
+      }
+
+      await emMassa()
+      await lista(tela, 0).setValue('')
+      expect(marcada(tela, 0)).toBe('soDono')
+      expect(marcada(tela, 1)).toBe('meio')
+      expect(tela.find('.fora-das-partes').exists()).toBe(false)
+      await confirmar(tela)
+      expect(corpoDe(api, '/api/importacoes').itens[0]).not.toHaveProperty('contaFixaId')
+    })
+
+    it('item desmarcado não leva a conta e a libera para outro', async () => {
+      const api = comContas()
+      const { tela } = await abrir('/importar-fatura')
+      await revisar(tela)
+
+      await linhas(tela)[0]!.get('.incluir').setValue(false)
+      expect(linhas(tela)[0]!.find('select').exists()).toBe(false)
+      await linhas(tela)[1]!.get('.abrir-vinculo').trigger('click')
+      await lista(tela, 1).setValue('1')
+      await linhas(tela)[0]!.get('.incluir').setValue(true)
+      expect(lista(tela, 0).element.value).toBe('')
+      await confirmar(tela)
+
+      const { itens } = corpoDe(api, '/api/importacoes')
+      expect(itens[0]).not.toHaveProperty('contaFixaId')
+      expect(itens[1].contaFixaId).toBe(1)
+    })
+
+    it('sem contas no mês, não oferece o vínculo', async () => {
+      simularApi(base())
+      const { tela } = await abrir('/importar-fatura')
+      await revisar(tela)
+      expect(tela.find('select').exists()).toBe(false)
+      expect(tela.find('.abrir-vinculo').exists()).toBe(false)
+    })
   })
 })

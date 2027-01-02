@@ -2,6 +2,7 @@
 import {
   ehPagamentoDeFatura,
   formatarCentavos,
+  podeSerContaFixa,
   totalDasPartes,
   totalDosValores,
   type DivisaoSugerida,
@@ -16,15 +17,18 @@ import {
   rotuloDoPercentual,
   tipoSoDe,
 } from '../lancamentos/textos'
-import type { ItemEmRevisao, Membro } from '../lancamentos/tipos'
+import type { ContaDoMes, ItemEmRevisao, Membro } from '../lancamentos/tipos'
+import { contaVinculada } from '../lancamentos/vinculo'
 import { CORES_DA_PESSOA, ICONES_DA_DIVISAO, iconeDaCategoria } from './aparencia'
 import { botaoPrincipal, botaoSecundario } from './botoes'
 import IconeMaterial from './IconeMaterial.vue'
 import type { NomeDoIcone } from './icones'
+import VinculoDaContaFixa from './VinculoDaContaFixa.vue'
 
 const props = defineProps<{
   percentualDono: number
   ignorados: number
+  contas: ContaDoMes[]
   eu: Pessoa
   membros: Membro[]
   enviando: boolean
@@ -68,12 +72,43 @@ const todosSelecionados = computed({
   set: (marcar) => livres.value.forEach((item) => (item.selecionado = marcar)),
 })
 
+// Nos vinculados vale a divisão da conta fixa
 const dividirSelecionados = (tipo: Tipo) =>
-  selecionados.value.forEach((item) => (item.divisao = { tipo }))
+  selecionados.value
+    .filter((item) => contaVinculada(item) === null)
+    .forEach((item) => (item.divisao = { tipo }))
 const incluirSelecionados = (incluir: boolean) =>
   selecionados.value.forEach((item) => (item.incluir = incluir))
 
-const partes = computed(() => totalDasPartes(incluidos.value, props.percentualDono))
+const vinculados = computed(() => incluidos.value.filter((item) => contaVinculada(item) !== null))
+/** A revisão não sabe a divisão das contas fixas: as partes são só dos outros itens. */
+const partes = computed(() =>
+  totalDasPartes(
+    incluidos.value.filter((item) => contaVinculada(item) === null),
+    props.percentualDono,
+  ),
+)
+
+const podeVincular = (item: ItemEmRevisao) =>
+  props.contas.length > 0 && item.incluir && !item.jaImportado && podeSerContaFixa(item)
+
+const emUsoFora = (item: ItemEmRevisao) =>
+  new Set(
+    itens.value.flatMap((outro) => {
+      const id = contaVinculada(outro)
+      return outro !== item && id !== null ? [id] : []
+    }),
+  )
+
+function vincular(item: ItemEmRevisao, id: number | null) {
+  // Um item desmarcado pode ter guardado a mesma conta: ela passa para este
+  if (id !== null) {
+    itens.value.forEach((outro) => {
+      if (outro.contaFixaId === id) outro.contaFixaId = null
+    })
+  }
+  item.contaFixaId = id
+}
 const totalIncluido = computed(() => totalDosValores(incluidos.value))
 /** Sem o pagamento da fatura anterior, que não é gasto. */
 const totalDaFatura = computed(() =>
@@ -96,11 +131,13 @@ const chip =
         class="aviso-conta-fixa flex items-start gap-3 rounded-xl bg-aviso-suave px-4 py-3 text-sm text-aviso-texto"
       >
         <IconeMaterial nome="info" class="!size-5" />
-        <p>
-          <strong>Desmarque o que já é conta fixa.</strong> Se uma conta fixa é paga no cartão (por
-          exemplo, a assinatura do YouTube), desmarque o item em "Importar". A vinculação com a fatura
-          ainda não existe, e o valor seria contado duas vezes. O pagamento da fatura anterior já vem
-          desmarcado.
+        <p v-if="contas.length">
+          <strong>Conta fixa paga no cartão não conta duas vezes.</strong> Se um item é uma conta fixa
+          (por exemplo, a assinatura do YouTube), escolha a conta nele. O pagamento da fatura anterior
+          já vem desmarcado.
+        </p>
+        <p v-else>
+          Não há conta fixa deste mês para vincular. O pagamento da fatura anterior já vem desmarcado.
         </p>
       </div>
 
@@ -204,7 +241,13 @@ const chip =
                 :key="item.chave"
                 role="row"
                 class="item h-[4.3rem] max-lg:grid max-lg:h-auto max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-2 max-lg:rounded-2xl max-lg:border max-lg:border-borda max-lg:p-3"
-                :class="item.incluir ? 'max-lg:bg-white' : 'bg-fundo-suave text-texto-suave'"
+                :class="
+                  contaVinculada(item) !== null
+                    ? 'vinculado bg-aviso-suave/50'
+                    : item.incluir
+                      ? 'max-lg:bg-white'
+                      : 'bg-fundo-suave text-texto-suave'
+                "
               >
                 <td role="cell" class="py-2 pr-3 lg:max-xl:pr-1.5 max-lg:col-start-1 max-lg:row-start-1 max-lg:p-0">
                   <label :class="[toque, 'max-lg:justify-center']">
@@ -260,6 +303,13 @@ const chip =
                     >
                       Estorno ou crédito
                     </span>
+                    <span
+                      v-if="contaVinculada(item) !== null"
+                      class="selo-conta-fixa inline-flex items-center gap-1 rounded-full bg-aviso-suave px-2 text-aviso-texto"
+                    >
+                      <IconeMaterial nome="link" class="!size-3.5" />
+                      Conta fixa
+                    </span>
                   </span>
                   <span
                     v-if="item.parcelaPrevista && !item.jaImportado"
@@ -277,7 +327,10 @@ const chip =
                   role="cell"
                   class="py-2 pr-3 lg:max-xl:pr-1.5 max-lg:col-start-3 max-lg:row-start-3 max-lg:justify-self-end max-lg:p-0 max-lg:text-[13px]"
                 >
-                  <span class="flex items-center gap-1.5 lg:max-xl:flex-col lg:max-xl:items-start lg:max-xl:gap-0">
+                  <span v-if="contaVinculada(item) !== null" class="text-xs text-texto-suave">
+                    Da conta fixa
+                  </span>
+                  <span v-else class="flex items-center gap-1.5 lg:max-xl:flex-col lg:max-xl:items-start lg:max-xl:gap-0">
                     <IconeMaterial
                       :nome="iconeDaCategoria(item.categoria)"
                       class="!size-5 text-primaria"
@@ -300,7 +353,7 @@ const chip =
                 </td>
                 <td role="cell" class="py-2 text-right max-lg:col-span-3 max-lg:row-start-5 max-lg:p-0 max-lg:text-left">
                   <span v-if="item.jaImportado" class="text-xs">Não será importado de novo</span>
-                  <fieldset v-else :disabled="enviando">
+                  <fieldset v-else-if="contaVinculada(item) === null" :disabled="enviando">
                     <legend class="sr-only">Divisão de {{ item.descricao }}</legend>
                     <div class="flex justify-end gap-1 max-xl:grid max-lg:grid-cols-2 lg:max-xl:grid-cols-[repeat(2,max-content)]">
                       <label
@@ -329,6 +382,15 @@ const chip =
                       Valor personalizado
                     </p>
                   </fieldset>
+                  <VinculoDaContaFixa
+                    v-if="podeVincular(item)"
+                    :item="item"
+                    :contas="contas"
+                    :em-uso="emUsoFora(item)"
+                    :desabilitado="enviando"
+                    class="mt-1"
+                    @escolher="vincular(item, $event)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -365,6 +427,11 @@ const chip =
             A importar: {{ incluidos.length }} {{ incluidos.length === 1 ? 'item' : 'itens' }},
             {{ formatarCentavos(totalIncluido) }}
             <span class="block">Total da fatura: {{ formatarCentavos(totalDaFatura) }}</span>
+            <span v-if="vinculados.length" class="fora-das-partes block">
+              As partes não incluem {{ vinculados.length }}
+              {{ vinculados.length === 1 ? 'item de conta fixa' : 'itens de conta fixa' }}
+              ({{ formatarCentavos(totalDosValores(vinculados)) }}).
+            </span>
           </p>
         </div>
         <button

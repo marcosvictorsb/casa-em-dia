@@ -29,12 +29,15 @@ export class PrevisualizarFaturaInteractor {
     const historico = FaturaEntity.historicoPorLoja(await importacoes.historico(usuario))
     const previstas = ParcelaEntity.prever(await importacoes.parcelados(usuario))
     const conferencias = FaturaEntity.conferirParcelas(fatura, importadas, previstas)
+    const contas = await importacoes.contasDoMes(usuario, mes)
+    const sugestoes = FaturaEntity.sugerirContas(fatura, importadas, contas)
     const eu = pessoaDoPapel(usuario.papel)
     const percentualDono = await percentuais.doMes(usuario, mes)
     return presenter.ok({
       mes,
       percentualDono,
       ignorados: fatura.ignorados,
+      contasDoMes: contas.map(({ id, descricao, valor }) => ({ id, descricao, valor })),
       itens: [...fatura.itens].map(([chave, item]) => {
         const conferencia = conferencias.get(chave)
         const confirmada = conferencia?.parcelaPrevista === 'confirmada' ? conferencia : null
@@ -50,6 +53,7 @@ export class PrevisualizarFaturaInteractor {
             sugerirDivisao(item.descricao, historico.get(chaveDaLoja(item.descricao)) ?? [], eu),
           jaImportado: importadas.has(chave),
           parcelaPrevista: conferencia?.parcelaPrevista ?? null,
+          contaFixaSugerida: sugestoes.get(chave) ?? null,
         }
       }),
     })
